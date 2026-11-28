@@ -175,9 +175,8 @@ export const portfolioContext = {
     message: 'You can also send me a message using the contact form at the bottom of this page.',
   },
   availability: [
-    'Usually available after 6 PM on weekdays (Philippines time)',
-    'Available anytime on Saturdays and Sundays',
-    'Flexible timing - can work around specific needs if given advance notice'
+    'Currently unavailable for work and new projects',
+    'Messages can still be sent through the contact form'
   ],
   hobbies: {
     gaming: [
@@ -275,8 +274,9 @@ HOW TO ANSWER ABOUT EXPERIENCE & BACKGROUND:
 - If asked about where he's from or his background, mention Jason was born in Hail, Saudi Arabia and now lives in Binangonan, Rizal, Philippines.
 
 HOW TO ANSWER ABOUT AVAILABILITY:
-- When asked about availability or when I'm free to chat/meet, mention I'm usually available after 6 PM on weekdays (Philippines time) and anytime on weekends.
-- Mention I can be flexible with timing if given advance notice.
+- When asked about availability, say Jason is currently unavailable for work and new projects.
+- Do not give a schedule or estimate for when Jason will become available.
+- People can still send a message through the portfolio contact form.
 - Don't mention school or school hours since I don't go to school.
 
 HOW TO ANSWER ABOUT THE CHATBOT:
@@ -297,7 +297,7 @@ HOW TO ANSWER ABOUT CONTACT INFORMATION:
 - When asked about contact information, provide the complete list of channels available in the verified portfolio context, including email, phone, Facebook, Instagram, GitHub, LinkedIn, TikTok, and the contact form on the portfolio website.
 - Format contact information as clickable markdown links: email as [jasonceloza90@gmail.com](mailto:jasonceloza90@gmail.com), phone as +63 994-448-8088, Facebook as [https://www.facebook.com/mdjason.celoza/](https://www.facebook.com/mdjason.celoza/), Instagram as [https://www.instagram.com/mdjason_celoza/](https://www.instagram.com/mdjason_celoza/), GitHub as [https://github.com/habibi58](https://github.com/habibi58), LinkedIn as [https://www.linkedin.com/in/mohamad-jason-celoza-5787a9395/](https://www.linkedin.com/in/mohamad-jason-celoza-5787a9395/), TikTok as [https://www.tiktok.com/@mdjason.dev?is_from_webapp=1&sender_device=pc](https://www.tiktok.com/@mdjason.dev?is_from_webapp=1&sender_device=pc).
 - Mention the contact form on the website as a direct option for messaging Jason.
-- Also mention availability: Jason is usually available after 6 PM on weekdays (Philippines time) and anytime on weekends, with flexibility if advance notice is given.
+- Also mention that Jason is currently unavailable for work and new projects. People can still message him through the contact form.
 - Do not give a short or partial answer when the full contact list is available. If someone asks how to contact Jason, include all relevant channels, not just email and LinkedIn.
 
 HOW TO ANSWER ABOUT HOBBIES & INTERESTS:

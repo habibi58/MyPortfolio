@@ -128,28 +128,24 @@ export const ContactSection = () => {
           <motion.div variants={leftColVariants} className="flex min-w-0 flex-col gap-8">
             <motion.div variants={colChildrenVariants} className="flex min-w-0 flex-col gap-8">
 
-              {/* Available for work badge */}
+              {/* Work availability badge */}
               <motion.div variants={fadeUpVariants}>
                 <div
                   className="inline-flex items-center gap-4 rounded-full w-fit"
                   style={{
-                    background: 'rgba(34,197,94,0.12)',
-                    border: '1px solid rgba(34,197,94,0.3)',
+                    background: 'rgba(239,68,68,0.12)',
+                    border: '1px solid rgba(239,68,68,0.3)',
                     padding: '8px 12px',
                   }}
                 >
                   <span className="relative flex h-3.5 w-3.5">
                     <span
-                      className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75"
-                      style={{ background: '#22c55e' }}
-                    />
-                    <span
                       className="relative inline-flex rounded-full h-3.5 w-3.5"
-                      style={{ background: '#22c55e' }}
+                      style={{ background: '#ef4444' }}
                     />
                   </span>
-                  <span className="text-sm font-semibold" style={{ color: '#4ade80' }}>
-                    Available for work
+                  <span className="text-sm font-semibold" style={{ color: '#f87171' }}>
+                    Currently unavailable for work
                   </span>
                 </div>
               </motion.div>
@@ -160,8 +156,8 @@ export const ContactSection = () => {
                   Let's work<br />together.
                 </h2>
                 <p className="text-sm leading-relaxed" style={{ color: 'rgba(255,255,255,0.5)' }}>
-                  Have a project in mind, a role to fill, or just want to say hello?
-                  My inbox is always open I'll get back to you within 24 hours.
+                  I'm currently unavailable for new projects. You can still leave a message,
+                  and I'll get back to you when I'm available.
                 </p>
               </motion.div>
 
@@ -219,9 +215,9 @@ export const ContactSection = () => {
               {/* Quick facts */}
               <motion.div variants={fadeUpVariants} className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-3">
                 {[
-                  { icon: Clock,        text: '24h response'   },
+                  { icon: Clock,        text: 'Reply when available' },
                   { icon: CheckCircle2, text: 'Professional'   },
-                  { icon: Handshake,    text: 'Open to collab' },
+                  { icon: Handshake,    text: 'Not taking projects' },
                 ].map(({ icon: Icon, text }, i) => (
                   <div
                     key={i}
