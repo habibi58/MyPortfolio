@@ -145,7 +145,7 @@ export const ContactSection = () => {
                     />
                   </span>
                   <span className="text-sm font-semibold" style={{ color: '#f87171' }}>
-                    Currently unavailable for work
+                    Currently busy at Accenture
                   </span>
                 </div>
               </motion.div>
@@ -156,8 +156,8 @@ export const ContactSection = () => {
                   Let's work<br />together.
                 </h2>
                 <p className="text-sm leading-relaxed" style={{ color: 'rgba(255,255,255,0.5)' }}>
-                  I'm currently unavailable for new projects. You can still leave a message,
-                  and I'll get back to you when I'm available.
+                  I'm currently busy with my work at Accenture and unavailable for new projects.
+                  You can still leave a message, and I'll get back to you when I'm available.
                 </p>
               </motion.div>
 
