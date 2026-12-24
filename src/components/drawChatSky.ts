@@ -195,7 +195,11 @@ export const createChatSky = (canvas: HTMLCanvasElement, star: HTMLElement) => {
   };
 
   const draw = () => {
-    pen.clearRect(0, 0, width, height);
+    // The whole canvas in real pixels, or screens set to 125% keep old light in the last row.
+    pen.save();
+    pen.setTransform(1, 0, 0, 1, 0, 0);
+    pen.clearRect(0, 0, canvas.width, canvas.height);
+    pen.restore();
     pen.fillStyle = WHITE;
     pen.strokeStyle = BLUE;
     drawStars();
