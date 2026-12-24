@@ -1,3 +1,5 @@
+// Loads the type declarations for gsap/ScrollTrigger, which ship with the main gsap package.
+/// <reference types="gsap" />
 import { useEffect } from 'react';
 import Lenis from 'lenis';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';

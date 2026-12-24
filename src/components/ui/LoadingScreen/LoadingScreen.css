@@ -124,7 +124,7 @@
   margin-bottom: 10px;
   opacity: 0;
   transform: translateY(12px);
-  transition: all 2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .ls-greeting.revealed {
@@ -202,7 +202,7 @@
 .ls-letter.revealed {
   opacity: 1;
   transform: translateY(0) rotateX(0deg);
-  transition: all 1s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all 0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .ls-subtitle {
@@ -216,7 +216,7 @@
   margin-bottom: 48px;
   opacity: 0;
   transform: translateY(15px);
-  transition: all 2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .ls-subtitle.revealed {
@@ -262,7 +262,7 @@
 }
 
 .loading-screen.exit {
-  animation: ls-exit 2.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation: ls-exit 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 .loading-screen.exit .ls-greeting,
@@ -274,12 +274,12 @@
 .loading-screen.exit .ls-corner {
   opacity: 0 !important;
   transform: translateY(-20px) scale(0.96);
-  transition: all 1.4s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
 }
 
 .loading-screen.exit .ls-particles {
   opacity: 0;
-  transition: opacity 1.8s ease;
+  transition: opacity 0.4s ease;
 }
 
 @keyframes ls-exit {
@@ -294,7 +294,7 @@
   width: 30px;
   height: 30px;
   opacity: 0;
-  transition: opacity 0.6s ease 0.8s;
+  transition: opacity 0.3s ease;
 }
 
 .ls-corner.revealed {

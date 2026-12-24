@@ -373,6 +373,7 @@ const GalleryCarousel: React.FC<GalleryCarouselProps> = ({ gallery, t, openLight
                   <img
                     src={thumbSrc}
                     alt={g.title}
+                    loading="lazy"
                     draggable={false}
                     style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', pointerEvents: 'none' }}
                   />

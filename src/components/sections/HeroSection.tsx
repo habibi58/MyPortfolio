@@ -338,7 +338,7 @@ export const HeroSection = () => {
               >
                 <div className="hero-avatar">
                   <img
-                  src="/Profile/Profile.png"
+                  src="/Profile/Profile.webp"
                   alt="Mohamad Jason"
                   onError={(e) => {
                     const target = e.currentTarget;
@@ -575,7 +575,7 @@ export const HeroSection = () => {
                   }}
                 >
                   <img
-                    src="/Profile/Profile.png"
+                    src="/Profile/Profile.webp"
                     alt="Mohamad Jason"
                     className="w-full h-full object-cover rounded-full"
                     onError={(e) => {

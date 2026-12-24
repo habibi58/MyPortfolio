@@ -49,15 +49,16 @@ export const ContactSection = () => {
 
       toast.success("Message sent! Thank you for reaching out. I'll get back to you within 24 hours and will send my response to the email address you provided.");
       setFormData({ name: '', email: '', message: '' });
-    } catch (err: any) {
+    } catch (err) {
       console.error('Send error:', err);
-      // Fallback for local development when API is not available
-      if (err.message.includes('Failed to fetch') || err.message.includes('Unexpected end of JSON')) {
-        toast.success("Message sent! (Demo mode - API not configured)");
-        setFormData({ name: '', email: '', message: '' });
-      } else {
-        toast.error(err.message || 'Something went wrong. Please try again.');
-      }
+      // fetch() rejects with a TypeError when the request never reached the server.
+      // Keep the form filled in so the visitor can retry without retyping.
+      const message = err instanceof TypeError
+        ? `Couldn't reach the server, so your message was not sent. Please try again or email ${portfolioOwner.email}.`
+        : err instanceof Error && err.message
+          ? err.message
+          : 'Something went wrong. Please try again.';
+      toast.error(message);
     } finally {
       setIsLoading(false);
     }

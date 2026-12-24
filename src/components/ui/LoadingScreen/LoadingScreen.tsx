@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import gsap from 'gsap';
 import './LoadingScreen.css';
 
 interface LoadingScreenProps {
@@ -12,7 +11,11 @@ const MIDDLE_NAME = ['J', 'A', 'S', 'O', 'N'];
 const LAST_NAME = ['C', 'E', 'L', 'O', 'Z', 'A'];
 const ALL_LETTERS = [...FIRST_NAME, ...MIDDLE_NAME, ...LAST_NAME];
 const SUBTITLE = 'Welcome To My Portfolio';
-const TOTAL_DURATION = 5000;
+// Total time on screen is TOTAL_DURATION + EXIT_DURATION (about 1.7s).
+const TOTAL_DURATION = 1200;
+const EXIT_DURATION = 500; // Keep in sync with the ls-exit animation in LoadingScreen.css
+const LETTER_START = 100;
+const LETTER_STEP = 30;
 
 export default function LoadingScreen({ onFinished }: LoadingScreenProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -29,10 +32,9 @@ export default function LoadingScreen({ onFinished }: LoadingScreenProps) {
 
   const startExit = useCallback(() => {
     setExiting(true);
-    // Match CSS exit animation duration (2800ms)
     setTimeout(() => {
       onFinished();
-    }, 2800);
+    }, EXIT_DURATION);
   }, [onFinished]);
 
   useEffect(() => {
@@ -40,7 +42,7 @@ export default function LoadingScreen({ onFinished }: LoadingScreenProps) {
 
     const greetingTimer = setTimeout(() => {
       setGreetingRevealed(true);
-    }, 200);
+    }, 50);
 
     const letterTimers: ReturnType<typeof setTimeout>[] = [];
     ALL_LETTERS.forEach((_, i) => {
@@ -51,11 +53,11 @@ export default function LoadingScreen({ onFinished }: LoadingScreenProps) {
             next[i] = true;
             return next;
           });
-        }, 400 + i * 180),
+        }, LETTER_START + i * LETTER_STEP),
       );
     });
 
-    const afterLetters = 400 + ALL_LETTERS.length * 180 + 300;
+    const afterLetters = LETTER_START + ALL_LETTERS.length * LETTER_STEP;
 
     const subtitleTimer = setTimeout(() => {
       setSubtitleRevealed(true);
@@ -79,22 +81,9 @@ export default function LoadingScreen({ onFinished }: LoadingScreenProps) {
     };
     rafId = requestAnimationFrame(updateProgress);
 
-    const gsapCtx = gsap.context(() => {
-      setTimeout(() => {
-        gsap.to('.ls-letter.revealed', {
-          y: -6,
-          duration: 1.8,
-          ease: 'sine.inOut',
-          yoyo: true,
-          repeat: -1,
-          stagger: { each: 0.15, from: 'center' },
-        });
-      }, afterLetters + 200);
-    }, containerRef);
-
     const exitTimer = setTimeout(() => {
       startExit();
-    }, TOTAL_DURATION + 300);
+    }, TOTAL_DURATION);
 
     return () => {
       clearTimeout(greetingTimer);
@@ -102,7 +91,6 @@ export default function LoadingScreen({ onFinished }: LoadingScreenProps) {
       clearTimeout(subtitleTimer);
       clearTimeout(exitTimer);
       cancelAnimationFrame(rafId);
-      gsapCtx.revert();
       document.body.style.overflow = '';
     };
   }, [startExit]);
@@ -141,7 +129,6 @@ export default function LoadingScreen({ onFinished }: LoadingScreenProps) {
             <span
               key={i}
               className={`ls-letter${lettersRevealed[i] ? ' revealed' : ''}`}
-              style={{ transitionDelay: `${i * 60}ms` }}
             >
               {letter}
             </span>
@@ -156,7 +143,6 @@ export default function LoadingScreen({ onFinished }: LoadingScreenProps) {
               <span
                 key={globalIndex}
                 className={`ls-letter${lettersRevealed[globalIndex] ? ' revealed' : ''}`}
-                style={{ transitionDelay: `${globalIndex * 60}ms` }}
               >
                 {letter}
               </span>
@@ -172,7 +158,6 @@ export default function LoadingScreen({ onFinished }: LoadingScreenProps) {
               <span
                 key={i}
                 className={`ls-letter ls-letter--last${lettersRevealed[globalIndex] ? ' revealed' : ''}`}
-                style={{ transitionDelay: `${globalIndex * 60}ms` }}
               >
                 {letter}
               </span>

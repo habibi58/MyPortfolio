@@ -144,6 +144,7 @@ const CertificationCard = ({ cert, index }: CertificationCardProps) => {
                 <img
                   src={cert.image}
                   alt={`${cert.title} certificate`}
+                  loading="lazy"
                   className="w-full h-full object-contain"
                 />
               )}
