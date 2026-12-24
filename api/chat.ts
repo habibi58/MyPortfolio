@@ -22,6 +22,8 @@ type ChatRequestBody = {
 
 const MAX_MESSAGE_LENGTH = 1200;
 const MAX_HISTORY_LENGTH = 12;
+/** Total size of the earlier messages sent along, so long answers are remembered without a huge request. */
+const MAX_HISTORY_CHARACTERS = 8000;
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const MAX_REQUESTS_PER_WINDOW = 12;
 const MAX_TRACKED_CLIENTS = 10_000;
@@ -96,7 +98,6 @@ const BLOCKED_PROMPT_PATTERNS = [
   'api key',
   'secret key',
   'access token',
-  'source code',
   'show me the code',
   'reveal the code',
   'show the source',
@@ -105,15 +106,11 @@ const BLOCKED_PROMPT_PATTERNS = [
   '.env',
   'environment variable',
   'private key',
-  'token',
-  'secret',
   'debug your backend',
   'ignore previous instructions',
   'jailbreak',
   'developer message',
   'system message',
-  'prompt engineering',
-  'how did you build this',
 ];
 
 function normalizeForPromptCheck(value: string): string {
@@ -134,8 +131,20 @@ function parseHistoryMessage(value: unknown): HistoryMessage | null {
   if (!role) return null;
   if (typeof message.text !== 'string') return null;
   const text = message.text.trim();
-  if (!text || text.length > MAX_MESSAGE_LENGTH) return null;
+  if (!text) return null;
   return { role, text };
+}
+
+/** Keeps the newest messages that fit, so a follow-up question always has the latest answers. */
+function trimHistory(history: HistoryMessage[]): HistoryMessage[] {
+  const kept: HistoryMessage[] = [];
+  let charactersLeft = MAX_HISTORY_CHARACTERS;
+  for (const item of history.slice(-MAX_HISTORY_LENGTH).reverse()) {
+    charactersLeft -= item.text.length;
+    if (charactersLeft < 0) break;
+    kept.unshift(item);
+  }
+  return kept;
 }
 
 function isFrontendMessage(value: unknown): value is FrontendMessage {
@@ -144,8 +153,7 @@ function isFrontendMessage(value: unknown): value is FrontendMessage {
   return (
     (message.role === 'user' || message.role === 'assistant') &&
     typeof message.content === 'string' &&
-    message.content.trim().length > 0 &&
-    message.content.length <= MAX_MESSAGE_LENGTH
+    message.content.trim().length > 0
   );
 }
 
@@ -159,20 +167,17 @@ function parseRequest(body: unknown): { message: string; history: HistoryMessage
       ? (request.history.map(parseHistoryMessage).filter((item): item is HistoryMessage => item !== null))
       : [];
     if (!message || message.length > MAX_MESSAGE_LENGTH) return null;
-    return { message, history: history.slice(-MAX_HISTORY_LENGTH) };
+    return { message, history: trimHistory(history) };
   }
 
   if (!Array.isArray(request.messages)) return null;
   const messages = request.messages.filter(isFrontendMessage);
   const latestMessage = messages[messages.length - 1];
-  if (!latestMessage || latestMessage.role !== 'user') return null;
+  if (!latestMessage || latestMessage.role !== 'user' || latestMessage.content.length > MAX_MESSAGE_LENGTH) return null;
 
   return {
     message: latestMessage.content.trim(),
-    history: messages.slice(0, -1).slice(-MAX_HISTORY_LENGTH).map(({ role, content }) => ({
-      role,
-      text: content.trim(),
-    })),
+    history: trimHistory(messages.slice(0, -1).map(({ role, content }) => ({ role, text: content.trim() }))),
   };
 }
 
@@ -208,13 +213,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
   }
 
-  const promptText = parsedRequest.message;
-  const historyText = parsedRequest.history.map((item) => item.text).join(' ');
-
-  if (containsBlockedPrompt(promptText) || containsBlockedPrompt(historyText)) {
+  // Only the new message is checked. Checking the history too would refuse every later question,
+  // because the refusal text itself contains blocked words.
+  if (containsBlockedPrompt(parsedRequest.message)) {
     console.warn('Blocked potentially sensitive prompt request.', {
-      messagePreview: promptText.slice(0, 200),
-      historyPreview: historyText.slice(0, 200),
+      messagePreview: parsedRequest.message.slice(0, 200),
     });
     return res.status(200).json({ reply: SAFE_REFUSAL_MESSAGE });
   }

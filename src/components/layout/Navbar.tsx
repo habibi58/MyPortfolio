@@ -1,250 +1,271 @@
-// Navbar Component
-import { useState, useEffect, useMemo, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, X } from 'lucide-react';
-import { useScroll } from '../../hooks';
+// The menu at the top. The sections are stars on a line, and a bright star travels along it with the page.
+import { useEffect, useRef, useState } from 'react';
+import type { CSSProperties, MouseEvent } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { navItems } from '../../data';
-import GooeyNav from '../ui/GooeyNav/GooeyNav';
 import { getLenisInstance } from '../../hooks/useLenis';
+import './Navbar.css';
+
+const WIDE_SCREEN = '(min-width: 1024px)';
+/** The star leaves for the next section once that one comes into view: this share of the screen before it arrives. */
+const GLIDE = 0.6;
+const FOLLOW_RATE = 9;
+/** The speed, in pixels per second, at which the star's tail is longest. */
+const FULL_TAIL_SPEED = 700;
+const LONGEST_FRAME = 0.05;
+/** Where each star sits in the phone menu, in pixels from the left. */
+const SHEET_STARS = [16, 42, 22, 50, 32, 12, 40, 24];
+const SHEET_ROW = 100;
+
+const limit = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
+
+/** Where the visitor is among the sections: 2.5 means halfway between the third star and the fourth. */
+function readPosition() {
+  const line = window.innerHeight / 3;
+  const tops = navItems.map(({ id }) => document.getElementById(id)?.getBoundingClientRect().top ?? Infinity);
+  const current = Math.max(0, tops.findLastIndex((top) => top <= line));
+  const next = tops[current + 1] ?? Infinity;
+  if (next === Infinity) return current;
+  const glide = Math.min(window.innerHeight, next - tops[current]) * GLIDE;
+  const share = limit(1 - (next - line) / glide, 0, 1);
+  return current + share * share * (3 - 2 * share);
+}
+
+const STAR = 'M12 0l.85 11.15L24 12l-11.15.85L12 24l-.85-11.15L0 12l11.15-.85z';
+
+const Logo = () => (
+  <svg viewBox="7 3 55 56" aria-hidden="true">
+    <path className="nav-logo-letters" d="M11 45V20l11.5 15L34 20v25M49 31v16q0 8-9 8" />
+    <path className="nav-logo-star" d="M49 4Q50.56 14.44 61 16Q50.56 17.56 49 28Q47.44 17.56 37 16Q47.44 14.44 49 4Z" />
+  </svg>
+);
 
 export const Navbar = () => {
+  const [active, setActive] = useState(0);
+  const [hovered, setHovered] = useState<number | null>(null);
   const [isOpen, setIsOpen] = useState(false);
-  const [activeSection, setActiveSection] = useState('home');
-  const pendingNavigationRef = useRef<string | null>(null);
-  const { scrollY } = useScroll();
+  /** The middle of every star, in pixels from the left of the bar. */
+  const [centers, setCenters] = useState<number[]>([]);
+  const header = useRef<HTMLElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const links = useRef<HTMLUListElement>(null);
+  const path = useRef<HTMLDivElement>(null);
+  /** The page can't scroll behind the open menu, so the chosen section waits here until it has closed. */
+  const waitingSection = useRef<string | null>(null);
+  const isStill = useReducedMotion();
 
-  const hasScrolled = scrollY > 10;
+  useEffect(() => {
+    if (!bar.current || !links.current) return;
+    const box = bar.current;
+    const list = links.current;
+    const observer = new ResizeObserver(() => {
+      const { left, width } = box.getBoundingClientRect();
+      const isWide = list.offsetWidth > 0;
+      const edge = parseFloat(getComputedStyle(box).paddingLeft);
+      setCenters(
+        [...list.children].map((item, index) => {
+          if (!isWide) return edge + ((width - edge * 2) * index) / (navItems.length - 1);
+          const { left: itemLeft, width: itemWidth } = item.getBoundingClientRect();
+          return itemLeft - left + itemWidth / 2;
+        }),
+      );
+    });
+    observer.observe(box);
+    // The labels change width once the web font has loaded.
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, []);
 
-  const gooeyItems = useMemo(
-    () => navItems.map((item) => ({ label: item.label, href: item.href })),
-    []
-  );
+  useEffect(() => {
+    const line = path.current;
+    if (!line || centers.length === 0) return;
 
-  const activeGooeyIndex = useMemo(() => {
-    const index = navItems.findIndex((item) => item.id === activeSection);
-    return index >= 0 ? index : 0;
-  }, [activeSection]);
+    const toPixels = (position: number) => {
+      const index = Math.floor(position);
+      return centers[index] + ((centers[index + 1] ?? centers[index]) - centers[index]) * (position - index);
+    };
+    const place = (x: number, tail: number) => {
+      line.style.setProperty('--x', `${x.toFixed(1)}px`);
+      line.style.setProperty('--tail', tail.toFixed(3));
+    };
+
+    let shown = toPixels(readPosition());
+    let target = shown;
+    let frame = 0;
+    let lastTime = 0;
+
+    const follow = (time: number) => {
+      const seconds = limit((time - lastTime) / 1000, 0.001, LONGEST_FRAME);
+      lastTime = time;
+      const step = (target - shown) * (1 - Math.exp(-FOLLOW_RATE * seconds));
+      shown += step;
+      const hasArrived = Math.abs(target - shown) < 0.3;
+      place(hasArrived ? target : shown, hasArrived ? 0 : limit(step / seconds / FULL_TAIL_SPEED, -1, 1));
+      frame = hasArrived ? 0 : requestAnimationFrame(follow);
+    };
+
+    const update = () => {
+      const position = readPosition();
+      setActive(Math.round(position));
+      if (header.current) header.current.dataset.scrolled = String(window.scrollY > 10);
+      target = toPixels(position);
+      if (isStill) {
+        place(target, 0);
+      } else if (!frame) {
+        lastTime = performance.now();
+        frame = requestAnimationFrame(follow);
+      }
+    };
+
+    place(shown, 0);
+    const first = requestAnimationFrame(update);
+    window.addEventListener('scroll', update, { passive: true });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', update);
+    };
+  }, [centers, isStill]);
 
   useEffect(() => {
     if (!isOpen) return;
-
-    const body = document.body;
-    const root = document.documentElement;
-    const previousBodyOverflow = body.style.overflow;
-    const previousRootOverflow = root.style.overflow;
+    const page = document.documentElement;
     const lenis = getLenisInstance();
-
-    lenis?.stop();
-    body.style.overflow = 'hidden';
-    root.style.overflow = 'hidden';
-
+    const wide = window.matchMedia(WIDE_SCREEN);
+    const close = () => setIsOpen(false);
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setIsOpen(false);
+      if (event.key === 'Escape') close();
     };
-    const preventBackgroundScroll = (event: Event) => {
-      const target = event.target as HTMLElement | null;
-      if (target?.closest('#mobile-navigation')) return;
-      event.preventDefault();
-    };
-
+    lenis?.stop();
+    page.style.overflow = 'hidden';
+    wide.addEventListener('change', close);
     window.addEventListener('keydown', closeOnEscape);
-    window.addEventListener('wheel', preventBackgroundScroll, { passive: false });
-    window.addEventListener('touchmove', preventBackgroundScroll, { passive: false });
-
     return () => {
-      window.removeEventListener('keydown', closeOnEscape);
-      window.removeEventListener('wheel', preventBackgroundScroll);
-      window.removeEventListener('touchmove', preventBackgroundScroll);
-      body.style.overflow = previousBodyOverflow;
-      root.style.overflow = previousRootOverflow;
+      page.style.overflow = '';
       lenis?.start();
+      wide.removeEventListener('change', close);
+      window.removeEventListener('keydown', closeOnEscape);
     };
   }, [isOpen]);
 
-  useEffect(() => {
-    if (isOpen || !pendingNavigationRef.current) return;
-
-    const id = pendingNavigationRef.current;
-    pendingNavigationRef.current = null;
-    const element = document.getElementById(id);
-    if (!element) return;
-
-    const navHeight = document.querySelector('.site-navbar > .container-custom')?.getBoundingClientRect().height ?? 64;
+  const scrollToSection = (id: string) => {
+    const section = document.getElementById(id);
+    if (!section) return;
     const lenis = getLenisInstance();
-
-    if (lenis) {
-      lenis.scrollTo(element, { offset: -navHeight - 16 });
-    } else {
-      element.scrollIntoView({
-        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-        block: 'start',
-      });
-    }
-  }, [isOpen]);
+    // Both stop below the menu: the space for it is the scroll-margin-top in globals.css.
+    if (lenis) lenis.scrollTo(section);
+    else section.scrollIntoView({ behavior: isStill ? 'auto' : 'smooth', block: 'start' });
+  };
 
   useEffect(() => {
-    const closeOnDesktop = () => {
-      if (window.matchMedia('(min-width: 1024px)').matches) setIsOpen(false);
-    };
+    if (isOpen || !waitingSection.current) return;
+    scrollToSection(waitingSection.current);
+    waitingSection.current = null;
+  });
 
-    window.addEventListener('resize', closeOnDesktop);
-    return () => window.removeEventListener('resize', closeOnDesktop);
-  }, []);
-
-  useEffect(() => {
-    let frameId = 0;
-
-    const handleScroll = () => {
-      cancelAnimationFrame(frameId);
-      frameId = requestAnimationFrame(() => {
-        const sections = navItems.map((item) => item.id);
-        let activeId = sections[0] ?? 'home';
-        let currentBest = Number.POSITIVE_INFINITY;
-
-        for (const section of sections) {
-          const element = document.getElementById(section);
-          if (!element) continue;
-
-          const rect = element.getBoundingClientRect();
-          const distance = Math.abs(rect.top - 100);
-          if (distance < currentBest) {
-            currentBest = distance;
-            activeId = section;
-          }
-        }
-
-        setActiveSection((previous) => (previous === activeId ? previous : activeId));
-      });
-    };
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    handleScroll();
-
-    return () => {
-      cancelAnimationFrame(frameId);
-      window.removeEventListener('scroll', handleScroll);
-    };
-  }, []);
-
-  const handleNavClick = (href: string) => {
-    const id = href.replace('#', '');
-    setActiveSection(id);
-    if (isOpen) {
-      pendingNavigationRef.current = id;
-      setIsOpen(false);
-      return;
-    }
-
+  const handleLink = (event: MouseEvent, id: string) => {
+    event.preventDefault();
+    if (!isOpen) return scrollToSection(id);
+    waitingSection.current = id;
     setIsOpen(false);
-    const element = document.getElementById(id);
-    if (element) {
-      const navHeight = document.querySelector('.site-navbar > .container-custom')?.getBoundingClientRect().height ?? 64;
-      const lenis = getLenisInstance();
-
-      if (lenis) {
-        lenis.scrollTo(element, { offset: -navHeight - 16 });
-      } else {
-        element.scrollIntoView({
-          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-          block: 'start',
-        });
-      }
-    }
   };
 
   return (
-    <motion.nav
-      initial={{ y: -100, opacity: 1 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ delay: 2, duration: 3.5, ease: [0.22, 1, 0.36, 1] }}
-      className={`site-navbar fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${hasScrolled
-        ? 'bg-slate-900/10 backdrop-blur-md'
-        : 'bg-transparent'
-        }`}
-    >
-      <div className="container-custom grid grid-cols-2 items-center py-3 lg:grid-cols-[1fr_auto_1fr]">
-
-        {/* Logo */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 1, duration: 1.2, ease: 'linear' }}
-          className="justify-self-start"
-        >
-          <a
-            href="#home"
-            onClick={(e) => {
-              e.preventDefault();
-              handleNavClick('#home');
-            }}
-            className="font-display text-2xl font-extrabold text-white"
-          >
-            Jason
+    <>
+      <header ref={header} className="site-navbar">
+        <div ref={bar} className="container-custom nav-bar">
+          <a className="nav-logo" href="#home" aria-label="Jason, back to the top" onClick={(event) => handleLink(event, 'home')}>
+            <Logo />
+            <span>Jason</span>
           </a>
-        </motion.div>
 
-        {/* Desktop — GooeyNav */}
-        <div className="hidden justify-self-center lg:block">
-          <motion.div
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-          >
-            <div className="rounded-2xl bg-slate-950/90 px-1.5 py-1.5 shadow-xl shadow-slate-900/20 ring-1 ring-white/10 backdrop-blur-xl">
-              <GooeyNav
-                items={gooeyItems}
-                activeIndex={activeGooeyIndex}
-                onNavigate={handleNavClick}
-                particleCount={12}
-                animationTime={500}
-              />
-            </div>
-          </motion.div>
-        </div>
+          <nav className="nav-menu" aria-label="Main">
+            <ul ref={links}>
+              {navItems.map(({ id, href, label }, index) => (
+                <li key={id} style={{ '--order': index } as CSSProperties}>
+                  <a
+                    href={href}
+                    aria-current={index === active ? 'location' : undefined}
+                    onClick={(event) => handleLink(event, id)}
+                    onPointerEnter={() => setHovered(index)}
+                    onPointerLeave={() => setHovered(null)}
+                  >
+                    {label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
 
-        {/* Right Side Controls */}
-        <motion.div className="flex items-center gap-2 justify-self-end sm:gap-3">
           <button
-            onClick={() => setIsOpen(!isOpen)}
-            className="min-h-11 min-w-11 rounded-xl p-2.5 transition-colors hover:bg-slate-800 lg:hidden pointer-events-auto touch-manipulation"
+            type="button"
+            className="nav-toggle"
+            data-open={isOpen}
             aria-label={isOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={isOpen}
             aria-controls="mobile-navigation"
-            style={{ zIndex: 100 }}
+            onClick={() => setIsOpen(!isOpen)}
           >
-            {isOpen ? <X size={22} /> : <Menu size={22} />}
+            <span key={isOpen ? 'menu' : active} className="nav-here">
+              {isOpen ? 'Menu' : navItems[active].label}
+            </span>
+            <span className="nav-lines" />
           </button>
-        </motion.div>
-      </div>
 
-      {/* Mobile Navigation */}
+          <div
+            ref={path}
+            className="nav-path"
+            aria-hidden="true"
+            data-hidden={isOpen}
+            style={{ '--start': `${centers[0] ?? 0}px`, '--end': `${centers.at(-1) ?? 0}px` } as CSSProperties}
+          >
+            {centers.map((x, index) => (
+              <i key={index} style={{ left: x, '--order': index } as CSSProperties} data-passed={index <= active} data-hovered={index === hovered} />
+            ))}
+            {centers.length > 0 && <span key={active} className="nav-ring" style={{ left: centers[active] }} />}
+            <span className="nav-star">
+              <svg viewBox="0 0 24 24">
+                <path d={STAR} />
+                <circle cx="12" cy="12" r="2.6" />
+              </svg>
+            </span>
+          </div>
+        </div>
+      </header>
+
       <AnimatePresence>
         {isOpen && (
-          <motion.div
+          <motion.nav
             id="mobile-navigation"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            className="pointer-events-auto max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain border-t border-white/10 bg-black lg:hidden"
-            style={{ zIndex: 100, maxHeight: 'calc(100dvh - 5rem - env(safe-area-inset-top))' }}
+            className="nav-sheet"
+            aria-label="Main"
+            data-lenis-prevent
+            initial={isStill ? { opacity: 0 } : { clipPath: 'circle(0px at calc(100% - 60px) 36px)' }}
+            animate={isStill ? { opacity: 1 } : { clipPath: 'circle(150% at calc(100% - 60px) 36px)' }}
+            exit={isStill ? { opacity: 0 } : { clipPath: 'circle(0px at calc(100% - 60px) 36px)', transition: { duration: 0.4, ease: [0.5, 0, 0.7, 0.3] } }}
+            transition={{ duration: isStill ? 0.15 : 0.75, ease: [0.3, 0, 0.1, 1] }}
           >
-            <div className="container-custom space-y-1 py-4">
-              {navItems.map((item) => (
-                <button
-                  key={item.id}
-                  onClick={() => handleNavClick(item.href)}
-                  className={`block w-full rounded-xl px-4 py-3 text-left font-medium transition-all duration-300 pointer-events-auto ${activeSection === item.id
-                    ? 'bg-black/40 text-white border border-white/20'
-                    : 'text-slate-300 hover:bg-slate-800'
-                    }`}
-                >
-                  {item.label}
-                </button>
-              ))}
+            <div className="sheet-map">
+              <svg viewBox={`0 0 64 ${SHEET_ROW * navItems.length}`} preserveAspectRatio="none" aria-hidden="true">
+                <polyline points={SHEET_STARS.map((x, index) => `${x},${SHEET_ROW * (index + 0.5)}`).join(' ')} pathLength="1" />
+              </svg>
+              <ul>
+                {navItems.map(({ id, href, label }, index) => (
+                  <li key={id} style={{ '--order': index, '--star': `${SHEET_STARS[index]}px` } as CSSProperties}>
+                    <a href={href} aria-current={index === active ? 'location' : undefined} onClick={(event) => handleLink(event, id)}>
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d={STAR} />
+                        <circle cx="12" cy="12" r="2.6" />
+                      </svg>
+                      {label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </div>
-          </motion.div>
+          </motion.nav>
         )}
       </AnimatePresence>
-    </motion.nav>
+    </>
   );
 };

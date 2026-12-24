@@ -44,25 +44,6 @@ export const heroContent = {
   ctaSecondary: 'Download Resume',
 };
 
-export const stats = [
-  {
-    label: 'Projects Completed',
-    value: '4',
-  },
-  {
-    label: 'Certifications',
-    value: '4',
-  },
-  {
-    label: 'Years IT Experience',
-    value: '0.8',
-  },
-  {
-    label: 'Users Supported',
-    value: '100',
-  },
-];
-
 export const navItems = [
   { id: 'home', label: 'Home', href: '#home' },
   { id: 'about', label: 'About', href: '#about' },
@@ -70,6 +51,7 @@ export const navItems = [
   { id: 'experience', label: 'Experience', href: '#experience' },
   { id: 'projects', label: 'Projects', href: '#projects' },
   { id: 'certifications', label: 'Certifications', href: '#certifications' },
+  { id: 'education', label: 'Education', href: '#education' },
   { id: 'contact', label: 'Contact', href: '#contact' },
 ];
 

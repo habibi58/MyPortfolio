@@ -1,122 +1,74 @@
-export const experienceData = [
+// Portfolio Data - Work experience
+
+export interface ExperiencePhoto {
+  src: string;
+  caption: string;
+}
+
+export interface Experience {
+  id: number;
+  position: string;
+  company: string;
+  logo: string;
+  /** Company color, light enough to read on black. */
+  accent: string;
+  duration: string;
+  location: string;
+  isCurrentRole: boolean;
+  summary: string;
+  description: string[];
+  technologies: string[];
+  photos?: ExperiencePhoto[];
+}
+
+export const experienceData: Experience[] = [
   {
     id: 1,
     position: 'Software Engineer',
     company: 'Accenture',
+    logo: '/Logos/accenture-logo.svg',
+    accent: '#c77dff',
     duration: 'July 2026 – Present',
     location: 'Hybrid / Remote · BGC, Mandaluyong & Quezon City, Philippines',
     isCurrentRole: true,
+    summary: 'I work on Azure data engineering and agentic AI: getting data into shape, then building agents that can use it.',
     description: [
-      'Gained hands-on experience in Azure Data Engineering, building scalable cloud data pipelines, ETL workflows, and data processing architectures.',
-      'Explored and implemented Agentic AI frameworks, building autonomous AI agents and intelligent multi-agent workflows.',
-      'Optimized cloud database storage, data transformations, and analytics solutions on Microsoft Azure.',
-      'Collaborated in Agile software engineering sprints to architect high-reliability data and AI-driven systems.',
+      'Build cloud data pipelines and ETL workflows on Microsoft Azure.',
+      'Work on database storage and data transformations for analytics.',
+      'Build AI agents and multi-agent workflows with agentic AI frameworks.',
+      'Work in Agile sprints with the engineering team.',
     ],
-    technologies: [
-      'Azure Data Engineering',
-      'Agentic AI',
-      'Azure Data Factory',
-      'Python / PySpark',
-      'SQL / T-SQL',
-      'LLM Orchestration',
-      'Git / GitHub',
-      'Agile / Scrum',
-    ],
-    stats: [
-      { count: 100, label: 'Data Integrity %' },
-      { count: 100, label: 'Agile Delivery' },
-      { count: 99, label: 'Pipeline Reliability' },
-    ],
-    bars: [
-      { label: 'Azure Data Engineering', value: 95 },
-      { label: 'Agentic AI & AI Systems', value: 90 },
-    ],
-    gallery: [
-      {
-        img: null,
-        emoji: '📊',
-        title: 'Azure Data Engineering',
-        desc: 'Building scalable cloud data pipelines, ETL workflows, and data solutions on Microsoft Azure.',
-      },
-      {
-        img: null,
-        emoji: '🤖',
-        title: 'Agentic AI Systems',
-        desc: 'Developing autonomous AI agents, multi-agent frameworks, and intelligent LLM workflows.',
-      },
-      {
-        img: null,
-        emoji: '⚡',
-        title: 'Agile Data Delivery',
-        desc: 'Collaborating in agile engineering sprints to deliver high-reliability data & AI solutions.',
-      },
-    ],
+    technologies: ['Azure Data Factory', 'Python', 'PySpark', 'SQL / T-SQL', 'LLM orchestration', 'Git / GitHub'],
   },
   {
     id: 2,
-    position: 'Desktop Support Technician - Intern',
+    position: 'Desktop Support Technician, Intern',
     company: 'TTEC',
+    logo: '/Logos/ttec-logo.svg',
+    accent: '#7db0ff',
     duration: 'November 2025 – March 2026',
     location: 'Cainta, Rizal, Philippines',
     isCurrentRole: false,
+    summary: '500 hours of hands-on support, keeping the desktops on a busy office floor working.',
     description: [
-      'Assembled and disassembled desktop computers for maintenance, upgrades, and troubleshooting.',
-      'Diagnosed and resolved basic IT problems (Windows OS, applications, connectivity)',
-      'Provided basic troubleshooting support, including adjusting monitor settings and resolving minor hardware or display issues.',
-      'Maintained accurate records of hardware assets, system units, monitors, and peripherals.',
-      'Escalated complex issues to higher-level support teams.',
-      'Maintained high customer satisfaction through clear communication and timely resolution',
+      'Took apart, repaired, upgraded and rebuilt desktop computers.',
+      'Solved Windows, application, connectivity and display problems.',
+      'Kept accurate records of system units, monitors and peripherals.',
+      'Passed complex issues to higher-level support.',
     ],
-    technologies: [
-      'Windows OS',
-      'Microsoft Office 365',
-      'IGEL OS',
-      'Ticketing Systems',
-      'Hardware & Software Troubleshooting',
-    ],
-    stats: [
-      { count: 100, label: 'Users Supported' },
-      { count: 40, label: '% Faster Resolve' },
-      { count: 98, label: 'Satisfaction %' },
-    ],
-    bars: [
-      { label: 'Technical Support', value: 92 },
-      { label: 'Basic Network System', value: 78 },
-    ],
-    gallery: [
-      {
-        img: null,
-        emoji: '🖥️',
-        title: 'Desktop Support Dashboard',
-        desc: 'Asknow ticketing system used for managing and tracking support requests, ensuring efficient issue resolution and customer satisfaction.',
-      },
-      {
-        img: '/Certificates/certficicatettec.webp',
-        emoji: '📜',
-        title: 'Certficate of Completion',
-        desc: 'Successfully completed 500 hours of training and hands-on experience, demonstrating dedication, professionalism, and continuous skill development.',
-      },
-      {
-        img: '/ttecgallery/tttecgal1.webp',
-        emoji: '🖼️',
-        title: 'Workspace Setup',
-        desc: 'The physical desktop support environment.',
-        imgs: [
-          '/ttecgallery/tttecgal1.webp',
-          '/ttecgallery/tttecgal2.webp',
-          '/ttecgallery/tttecgal3.webp',
-          '/ttecgallery/tttecgal4.webp',
-          '/ttecgallery/tttecgal5.webp',
-          '/ttecgallery/tttecgal6.webp',
-          '/ttecgallery/tttecgal7.webp',
-          '/ttecgallery/tttecgal8.webp',
-          '/ttecgallery/tttecgal9.webp',
-          '/ttecgallery/tttecgal10.webp',
-          '/ttecgallery/tttecgal11.webp',
-          '/ttecgallery/tttecgal12.webp',
-          '/ttecgallery/tttecgal13.webp',
-        ],
-      },
+    technologies: ['Windows', 'IGEL OS', 'Microsoft 365', 'Asknow ticketing system', 'Hardware repair'],
+    photos: [
+      { src: '/Certificates/certficicatettec.webp', caption: 'Receiving my certificate of completion for 500 hours' },
+      { src: '/ttecgallery/tttecgal2.webp', caption: 'Connecting a monitor' },
+      { src: '/ttecgallery/tttecgal11.webp', caption: 'Working on an open desktop unit' },
+      { src: '/ttecgallery/tttecgal7.webp', caption: 'Sorting cables and equipment with the team' },
+      { src: '/ttecgallery/tttecgal10.webp', caption: 'Setting up a workstation' },
+      { src: '/ttecgallery/tttecgal8.webp', caption: 'Working on small parts at the desk' },
+      { src: '/ttecgallery/tttecgal4.webp', caption: 'Checking a computer in the office' },
+      { src: '/ttecgallery/tttecgal5.webp', caption: 'At a workstation on the office floor' },
+      { src: '/ttecgallery/tttecgal13.webp', caption: 'Testing a workstation' },
+      { src: '/ttecgallery/tttecgal12.webp', caption: 'Moving equipment' },
+      { src: '/ttecgallery/tttecgal1.webp', caption: 'On the office floor' },
     ],
   },
 ];

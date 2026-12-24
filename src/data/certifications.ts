@@ -1,57 +1,80 @@
 // Portfolio Data - Certifications
-import { portfolioOwner } from './portfolio';
+import { portfolioOwner } from './portfolio.js';
 
-export interface Certification {
+interface CredentialBase {
   id: string;
   title: string;
   issuer: string;
   date?: string;
-  credentialId?: string;
-  credentialUrl?: string;
-  description?: string;
-  image?: string;
+  /** Page or file that proves the credential. */
+  credentialUrl: string;
 }
 
+export interface FeaturedCertification extends CredentialBase {
+  code: string;
+  topics: string[];
+  certificateImage: string;
+  certificatePdf: string;
+}
+
+export interface Certification extends CredentialBase {
+  badge: string;
+}
+
+const FILES = '/Certificatescredentials';
+
 export const certificationNotice = {
-  message: 'Some certifications are not listed here. Additional credentials are available on LinkedIn.',
-  links: [
-    { label: 'LinkedIn', url: portfolioOwner.social.linkedin },
+  message: 'Not every certification is listed here.',
+  link: { label: 'See the rest on LinkedIn', url: portfolioOwner.social.linkedin },
+};
+
+export const featuredCertification: FeaturedCertification = {
+  id: 'microsoft-azure-data-fundamentals',
+  title: 'Azure Data Fundamentals',
+  code: 'DP-900',
+  issuer: 'Microsoft Certified',
+  date: 'December 19, 2026',
+  topics: [
+    'Core data concepts',
+    'Relational data on Azure',
+    'Non-relational data on Azure',
+    'Analytics workloads on Azure',
   ],
+  credentialUrl: 'https://learn.microsoft.com/en-us/users/mohamadjasonlabisceloza-2238/credentials/165a2a4a01bd45d0',
+  certificateImage: `${FILES}/microsoft-azure-data-fundamentals-dp-900.webp`,
+  certificatePdf: `${FILES}/microsoft-azure-data-fundamentals-dp-900.pdf`,
 };
 
 export const certificationsData: Certification[] = [
   {
+    id: 'google-cloud-gemini-enterprise-agent-development',
+    title: 'Gemini Enterprise Agent Development',
+    issuer: 'Google Cloud Certified Partner Specialist',
+    date: 'September 27, 2026',
+    credentialUrl: `${FILES}/google-cloud-gemini-enterprise-agent-development.pdf`,
+    badge: `${FILES}/google-cloud-gemini-enterprise-badge-transparent.webp`,
+  },
+  {
+    id: 'google-cloud-gemini-enterprise-deployment',
+    title: 'Gemini Enterprise Deployment',
+    issuer: 'Google Cloud Certified Partner Specialist',
+    date: 'September 26, 2026',
+    credentialUrl: `${FILES}/google-cloud-gemini-enterprise-deployment.pdf`,
+    badge: `${FILES}/google-cloud-gemini-enterprise-deployment-badge.webp`,
+  },
+  {
     id: 'accenture-reinvention-with-agentic-ai',
-    title: 'Reinvention with Agentic AI Learning Program',
-    issuer: 'Accenture',
+    title: 'Reinvention with Agentic AI',
+    issuer: 'Accenture learning program',
     date: 'August 28, 2026',
-    credentialUrl: '/Certificatescredentials/accenture-reinvention-with-agentic-ai-certificate.png',
-    description: 'Learning program powered in part by HAI.',
-    image: '/Certificatescredentials/accenture-reinvention-with-agentic-ai-badge.webp',
+    credentialUrl: `${FILES}/accenture-reinvention-with-agentic-ai-certificate.png`,
+    badge: `${FILES}/accenture-reinvention-with-agentic-ai-badge.webp`,
   },
   {
     id: 'openai-partner-network-cyber-solutions-practitioner',
     title: 'Cyber Solutions Practitioner',
     issuer: 'OpenAI Partner Network',
     credentialUrl: 'https://oaipartnernetwork.credential.net/663addec-1c96-4d44-94f4-77040a6c337f#acc.E9LX6zso',
-    description: 'OpenAI Partner Network badge for Cyber Solutions Practitioner.',
-    image: '/Certificatescredentials/openai-partner-network-cyber-solutions-practitioner.webp',
-  },
-  {
-    id: 'google-cloud-gemini-enterprise-agent-development',
-    title: 'Certified Partner Specialist: Gemini Enterprise Agent Development',
-    issuer: 'Google Cloud',
-    description: 'Certified Partner Specialist credential for Gemini Enterprise agent development.',
-    credentialUrl: '/Certificatescredentials/google-cloud-gemini-enterprise-agent-development.pdf',
-    image: '/Certificatescredentials/google-cloud-gemini-enterprise-badge-transparent.webp',
-  },
-  {
-    id: 'google-cloud-gemini-enterprise-deployment',
-    title: 'Certified Partner Specialist: Gemini Enterprise Deployment',
-    issuer: 'Google Cloud',
-    date: 'September 26, 2026',
-    description: 'Certified Partner Specialist credential for Gemini Enterprise deployment.',
-    credentialUrl: '/Certificatescredentials/google-cloud-gemini-enterprise-deployment.pdf',
-    image: '/Certificatescredentials/google-cloud-gemini-enterprise-badge-transparent.webp',
+    badge: `${FILES}/openai-partner-network-cyber-solutions-practitioner.webp`,
   },
 ];

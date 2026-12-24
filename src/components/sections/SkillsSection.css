@@ -1,0 +1,89 @@
+#skills { --accent: #7db0ff; --line: rgba(255, 255, 255, 0.14); }
+#skills :is(h3, h4, .star-info-name) { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; font-weight: 800; color: #fff; }
+
+.star-map { display: grid; gap: 72px; }
+.constellation { min-width: 0; }
+.figure { position: relative; width: 100%; max-width: 520px; margin-inline: auto; }
+/* A faint cloud of light behind each constellation. */
+.figure::before { content: ''; position: absolute; inset: -6% -8%; background: radial-gradient(closest-side, rgba(56, 116, 255, 0.2), rgba(56, 116, 255, 0.07) 55%, transparent); pointer-events: none; }
+.figure svg { overflow: visible; }
+.figure > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+.figure-art { fill: rgba(78, 136, 255, 0.11); stroke: rgba(125, 176, 255, 0.42); stroke-width: 1.3; stroke-linejoin: round; opacity: 0; transition: opacity 1.4s calc(var(--count) * 0.09s); }
+.figure-line { stroke: rgba(190, 212, 255, 0.5); stroke-width: 1.4; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 0.5s var(--wait) ease-out, stroke 0.25s, stroke-width 0.25s; }
+.figure-line[data-lit='true'] { stroke: #fff; stroke-width: 2.4; }
+.constellation[data-shown='true'] .figure-art { opacity: 1; }
+.constellation[data-shown='true'] .figure-line { stroke-dashoffset: 0; }
+/* Star dust, in two sizes that twinkle in turn. */
+.figure-dust { fill: none; stroke: #cfe0ff; stroke-width: 1.5; stroke-linecap: round; opacity: 0.5; }
+.figure-dust-large { stroke: #fff; stroke-width: 2.8; opacity: 0.8; }
+.constellation[data-live='true'] .figure-dust { animation: twinkle 4.2s ease-in-out infinite alternate; }
+.constellation[data-live='true'] .figure-dust-large { animation-delay: -2.4s; animation-duration: 3.1s; }
+/* A point of light that travels along the lines. */
+.figure-comet { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 0.035 0.965; opacity: 0; filter: drop-shadow(0 0 5px #7db0ff); }
+.constellation[data-shown='true'][data-live='true'] .figure-comet { animation: comet 11s 2s linear infinite; }
+@keyframes comet { 0% { stroke-dashoffset: 1; opacity: 0; } 3%, 94% { opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+
+.figure-title { position: absolute; left: 50%; translate: -50% -50%; text-align: center; font-size: clamp(21px, 2vw, 27px); line-height: 1.15; letter-spacing: -0.03em; text-wrap: balance; }
+
+/* A star: the logo in its own light, with the four rays of a bright star. */
+.star { --size: 27px; position: absolute; display: grid; justify-items: center; gap: 6px; min-width: 52px; margin-top: calc(var(--size) / -2 - 8px); padding: 8px 4px 6px; translate: -50% 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; opacity: 0; scale: 0.3; transition: opacity 0.4s var(--wait), scale 0.6s var(--wait) cubic-bezier(0.2, 1.5, 0.4, 1); }
+.star[data-brightness='2'] { --size: 30px; }
+.star[data-brightness='3'] { --size: 34px; }
+.constellation[data-shown='true'] .star { opacity: 1; scale: 1; }
+.star-logo { position: relative; display: grid; place-items: center; width: var(--size); height: var(--size); color: var(--light); font-size: var(--size); line-height: 0; }
+.star-logo > span { position: relative; display: grid; filter: drop-shadow(0 0 5px rgba(0, 0, 0, 0.55)); }
+.star-logo svg { width: 1em; height: 1em; }
+.star-logo::before { content: ''; position: absolute; inset: -75%; background: radial-gradient(closest-side, color-mix(in srgb, var(--light) 48%, transparent), color-mix(in srgb, var(--light) 21%, transparent) 45%, transparent); transition: scale 0.3s, opacity 0.3s; }
+.star-logo::after { content: ''; position: absolute; inset: -95%; background: linear-gradient(90deg, transparent, var(--light), transparent) center / 100% 1.5px no-repeat, linear-gradient(transparent, var(--light), transparent) center / 1.5px 100% no-repeat; -webkit-mask-image: radial-gradient(closest-side, transparent 34%, #000 44%); mask-image: radial-gradient(closest-side, transparent 34%, #000 44%); opacity: 0.4; transition: scale 0.35s, opacity 0.35s; }
+.constellation[data-live='true'] .star-logo::after { animation: twinkle var(--twinkle) var(--wait) ease-in-out infinite alternate; }
+@keyframes twinkle { from { opacity: 0.18; } to { opacity: 0.6; } }
+.star-label { position: relative; font-size: 12px; font-weight: 600; line-height: 1.1; letter-spacing: -0.01em; white-space: nowrap; color: #b9c4d6; text-shadow: 0 0 6px #000, 0 0 3px #000; transition: color 0.2s; }
+
+.star[aria-pressed='true'] { z-index: 1; }
+.star[aria-pressed='true'] .star-logo::before { scale: 1.45; }
+.star[aria-pressed='true'] .star-logo::after { scale: 1.75; opacity: 1; animation: none; }
+.star[aria-pressed='true'] .star-label { color: #fff; }
+.star:focus-visible { outline: 2px solid #fff; outline-offset: 0; border-radius: 10px; }
+
+.star-info { min-height: 164px; max-width: 24em; margin: 20px auto 0; text-align: center; font-size: 16px; line-height: 1.5; color: #a9b4c6; text-wrap: balance; }
+.star-info > div { animation: star-info-in 0.35s ease-out; }
+.star-info-name { margin-bottom: 6px; font-size: 22px; line-height: 1.25; letter-spacing: -0.02em; }
+@keyframes star-info-in { from { opacity: 0; transform: translateY(6px); } }
+
+.strengths-title { margin: 88px 0 32px; font-size: clamp(28px, 3vw, 40px); line-height: 1.15; letter-spacing: -0.03em; }
+.strengths { display: grid; margin: 0; padding: 0; list-style: none; }
+.strengths li { padding: 24px 0; border-top: 1px solid var(--line); }
+.strengths h4 { font-size: 21px; line-height: 1.25; letter-spacing: -0.02em; }
+.strengths p { margin-top: 8px; max-width: 34em; font-size: 17px; line-height: 1.55; color: #a9b4c6; text-wrap: pretty; }
+
+@media (max-width: 359px) {
+  .star-label { font-size: 11px; }
+}
+
+@media (min-width: 640px) {
+  .star-map { gap: 56px; }
+  .constellation { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); align-items: center; gap: 48px; }
+  .star-info { min-height: 0; margin: 0; text-align: left; }
+  .strengths { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; }
+}
+
+/* Wide screens: one sky with the three constellations side by side. The columns keep all three at the same scale. */
+@media (min-width: 1024px) {
+  .star-map { grid-template-columns: 416fr 520fr 416fr; gap: 28px; }
+  .constellation { display: block; }
+  .figure { max-width: none; translate: calc(var(--drift-x, 0) * var(--depth) * 2px) calc(var(--drift-y, 0) * var(--depth) * 2px); transition: translate 0.5s ease-out; }
+  .star-info { min-height: 160px; margin: 0 auto; text-align: center; }
+  .strengths { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1200px) {
+  .star-info { min-height: 134px; }
+  .star-label { font-size: 13px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .figure, .figure-art, .figure-line, .star, .star-logo::before, .star-logo::after { transition: none; }
+  .figure { translate: none; }
+  .constellation[data-shown][data-live] :is(.figure-comet, .figure-dust), .constellation[data-live='true'] .star-logo::after, .star-info > div { animation: none; }
+}

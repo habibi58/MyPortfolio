@@ -17,23 +17,18 @@ export const Home = () => {
   }, []);
 
   return (
-    <main className="relative w-full min-w-0 overflow-hidden space-y-32">
+    // overflow-clip, not overflow-hidden: hidden would stop the sticky panels from sticking.
+    <main className="relative w-full min-w-0 overflow-clip space-y-32">
 
       {/* Hero Section */}
       <HeroSection />
 
       <AboutSection />
-      <div className="h-34" />
       <SkillsSection />
-      <div className="h-60" />
       <ExperienceSection />
-      <div className="h-34" />
       <ProjectsSection />
-      <div className="h-34" />
       <CertificationsSection />
-      <div className="h-34" />
       <EducationSection />
-      <div className="h-34" />
       <ContactSection />
       <div className="h-32" />
 

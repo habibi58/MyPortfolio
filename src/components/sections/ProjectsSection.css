@@ -1,0 +1,40 @@
+.project-stack { position: relative; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 24px; }
+
+.project-panel { display: grid; gap: 28px; padding: 24px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent); border-radius: 24px; background: linear-gradient(150deg, var(--tint), color-mix(in srgb, var(--tint) 45%, #04060b) 75%); box-shadow: 0 -18px 50px rgba(0, 0, 0, 0.45); }
+
+.project-text { display: flex; flex-direction: column; align-items: flex-start; }
+.project-text h3 { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; font-size: clamp(28px, 3vw, 40px); line-height: 1.1; font-weight: 800; letter-spacing: -0.025em; color: #fff; text-wrap: balance; }
+.project-status { margin-top: 10px; font-size: 16px; font-weight: 600; color: var(--accent); }
+.project-description { margin-top: 16px; font-size: 17px; line-height: 1.6; color: #dbe2ee; text-wrap: pretty; }
+.project-features { margin: 20px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; font-size: 16px; line-height: 1.45; color: #dbe2ee; }
+.project-features li { display: flex; gap: 10px; }
+.project-features svg { flex: none; margin-top: 3px; color: var(--accent); }
+.project-tech { margin-top: 20px; font-size: 15px; line-height: 1.5; color: var(--accent); }
+.project-link { margin-top: 24px; min-height: 50px; padding-inline: 24px; display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; background: #fff; color: #0a1020; font-size: 16px; font-weight: 700; transition: background-color 0.2s ease; }
+.project-link svg { transition: transform 0.25s ease; }
+.project-link:hover { background: var(--accent); }
+.project-link:hover svg { transform: translate(2px, -2px); }
+
+.project-image { position: relative; order: -1; min-width: 0; width: 100%; padding: 0; border: 0; border-radius: 14px; overflow: hidden; background: #000; cursor: zoom-in; }
+.project-image img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+.project-image:hover img { transform: scale(1.03); }
+.project-image span { position: absolute; right: 14px; bottom: 14px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: rgba(4, 6, 11, 0.8); color: #fff; }
+.project-link:focus-visible, .project-image:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+/* Phone held sideways: keep the picture and text on screen together. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) and (max-width: 1023px) {
+  .project-panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 20px; padding: 18px; }
+  .project-image { order: 0; }
+}
+
+@media (min-width: 1024px) {
+  .project-panel { min-height: 450px; grid-template-columns: minmax(0, 5fr) minmax(0, 9fr); align-items: center; gap: 40px; padding: 20px 20px 20px 40px; }
+  .project-image { order: 0; }
+}
+
+/* Stacking needs room for a whole panel below the menu, so short screens scroll normally. */
+@media (min-width: 1024px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) {
+  .project-slot { position: sticky; top: calc(104px + var(--slot) * 10px); }
+  .project-stack { gap: 72px; }
+  .project-panel { transform: scale(var(--panel-scale, 1)); transform-origin: center top; }
+}

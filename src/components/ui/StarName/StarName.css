@@ -1,0 +1,8 @@
+.star-name { position: relative; width: 100%; aspect-ratio: 8; user-select: none; -webkit-user-select: none; }
+/* 80px of room on every side for stars that fly past the edges. Matches BLEED in StarName.tsx. */
+.star-name canvas { position: absolute; top: -80px; left: -80px; width: calc(100% + 160px); height: calc(100% + 160px); pointer-events: none; }
+
+/* On phones the name takes two lines, so the letters stay big. */
+@media (max-width: 599px) {
+  .star-name { aspect-ratio: 1.95; }
+}

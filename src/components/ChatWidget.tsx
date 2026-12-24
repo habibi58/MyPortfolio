@@ -1,597 +1,396 @@
-import { useEffect, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
-import * as ReactDOM from 'react-dom';
-import { Bot, MessageSquare, RefreshCw, Send, Sparkles, X } from 'lucide-react';
+// The chat button in the corner, and the AI assistant's window.
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import type { FormEvent, KeyboardEvent, PointerEvent } from 'react';
+import { createPortal } from 'react-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { ArrowRight, ArrowUp, ChevronsDown, RotateCcw, SquarePen, X } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
+import type { Components } from 'react-markdown';
+import { MAX_QUESTION_LENGTH, useChat } from '../hooks/useChat';
 import { getLenisInstance } from '../hooks/useLenis';
+import { useTyped } from '../hooks/useTyped';
+import { createChatSky } from './drawChatSky';
+import './ChatWidget.css';
 
-export interface ChatMessage {
-  id: string;
-  sender: 'bot' | 'user';
-  text: string;
-  time: string;
-  isError?: boolean;
-}
+/** On these screens the chat fills the screen. Keep in step with ChatWidget.css. */
+const FULL_SCREEN = '(max-width: 767px), (max-height: 520px)';
+const SHOWN_QUESTIONS = 4;
+/** The remaining letters are shown once fewer than this many are left. */
+const COUNTDOWN_FROM = 200;
+const FOLLOW_DISTANCE = 60;
+/** The window grows out of the round chat button. The open size leaves room for its shadow. */
+const BUTTON_SHAPE = 'inset(calc(100% - 64px) 0px 0px calc(100% - 64px) round 32px)';
+const WINDOW_SHAPE = 'inset(-120px -120px -120px -120px round 26px)';
 
-export interface CopilotChatProps {
-  className?: string;
-}
-
-type ChatResponse = {
-  reply?: string;
-  error?: string;
-};
-
-const MAX_MESSAGE_LENGTH = 1200;
-const MAX_SAVED_MESSAGES = 25;
-const CHAT_SESSION_KEY = 'jason-ai-chat-session';
-const welcomeMessage = "Hi, I'm Jason's AI assistant. I can tell you about his experience, skills, education, projects, or contact details.";
-const allQuickPrompts = [
+const GREETING = "Hi, I'm Jason's AI assistant.";
+const INTRODUCTION = 'I can tell you about his experience, skills, education, projects, or contact details.';
+const questions = [
   "What are Jason's top skills?",
-  'Tell me about Jason\'s projects',
+  "Tell me about Jason's projects",
   'How can I contact Jason?',
   'What does Jason do at Accenture?',
-  'What are Jason\'s hobbies?',
-  'Tell me about Jason\'s education',
+  "What are Jason's hobbies?",
+  "Tell me about Jason's education",
   'What games does Jason play?',
-  'What\'s Jason\'s favorite football team?',
+  "What's Jason's favorite football team?",
   'How can I reach Jason on LinkedIn?',
   'What is Jason studying?',
-  'Tell me about Jason\'s internship',
-  'What\'s Jason\'s favorite Marvel character?',
+  "Tell me about Jason's internship",
+  "What's Jason's favorite Marvel character?",
 ];
 
-function createMessage(sender: ChatMessage['sender'], text: string, isError = false): ChatMessage {
-  return {
-    id: `${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-    sender,
-    text,
-    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    ...(isError ? { isError: true } : {}),
-  };
+const pickQuestions = () => {
+  const left = [...questions];
+  return Array.from({ length: SHOWN_QUESTIONS }, () => left.splice(Math.floor(Math.random() * left.length), 1)[0]);
+};
+
+const markdown: Components = {
+  a: ({ href, children }) => (
+    <a href={href} target="_blank" rel="noopener noreferrer">
+      {children}
+    </a>
+  ),
+};
+
+/** Web and email addresses written as plain text become links. */
+const linkAddresses = (text: string) =>
+  text.replace(/(^|[\s*])(https?:\/\/[^\s<>()*]*[^\s<>()*.,;:!?]|[\w.+-]+@[\w-]+(?:\.[\w-]+)+)/g, '$1<$2>');
+
+/** Makes a half-typed answer readable: hides an unfinished link and closes open bold text. */
+const closeMarkdown = (text: string) => {
+  const safe = text.replace(/\[[^\]]*(\](\([^)]*)?)?$/, '').replace(/\*+$/, '');
+  const isBoldOpen = (safe.match(/\*\*/g)?.length ?? 0) % 2 === 1;
+  return isBoldOpen ? `${safe.trimEnd()}**` : safe;
+};
+
+const Star = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 0l.85 11.15L24 12l-11.15.85L12 24l-.85-11.15L0 12l11.15-.85z" />
+    <circle cx="12" cy="12" r="2.3" />
+  </svg>
+);
+
+interface AnswerProps {
+  text: string;
+  isTyping: boolean;
+  onTyped: () => void;
 }
 
-function loadSessionMessages(): ChatMessage[] {
-  if (typeof window === 'undefined') return [];
+const Answer = memo(({ text, isTyping, onTyped }: AnswerProps) => {
+  const shown = useTyped(text, isTyping, onTyped);
+  return (
+    <div className="chat-answer" data-typing={isTyping}>
+      <ReactMarkdown components={markdown}>{linkAddresses(isTyping ? closeMarkdown(shown) : shown)}</ReactMarkdown>
+    </div>
+  );
+});
 
-  try {
-    const raw = window.sessionStorage.getItem(CHAT_SESSION_KEY);
-    if (!raw) return [];
+/** The part still to come is there but hidden, so nothing moves while the text is typed. */
+const TypedText = ({ text, length }: { text: string; length: number }) => (
+  <>
+    <span className="chat-typed" data-typing={length > 0 && length < text.length}>
+      {text.slice(0, Math.max(0, length))}
+    </span>
+    <span className="chat-untyped">{text.slice(Math.max(0, length))}</span>
+  </>
+);
 
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return [];
+const Welcome = ({ onAsk }: { onAsk: (question: string) => void }) => {
+  const [isTyping, setIsTyping] = useState(true);
+  const finish = useCallback(() => setIsTyping(false), []);
+  const { length } = useTyped(GREETING + INTRODUCTION, isTyping, finish);
+  const [shownQuestions] = useState(pickQuestions);
 
-    return parsed
-      .filter((item): item is Record<string, unknown> => !!item && typeof item === 'object' && 'id' in item && 'sender' in item && 'text' in item && 'time' in item)
-      .map((item) => {
-        const senderValue = item.sender;
-        const sender: ChatMessage['sender'] = senderValue === 'bot' ? 'bot' : 'user';
+  return (
+    <div className="chat-welcome">
+      <h2>
+        <TypedText text={GREETING} length={length} />
+      </h2>
+      <p>
+        <TypedText text={INTRODUCTION} length={length - GREETING.length} />
+      </p>
+      <ul>
+        {shownQuestions.map((question) => (
+          <li key={question}>
+            <button type="button" onClick={() => onAsk(question)}>
+              {question}
+              <ArrowRight size={18} aria-hidden="true" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+};
 
-        return {
-          id: String(item.id),
-          sender,
-          text: String(item.text),
-          time: String(item.time),
-          ...(item.isError ? { isError: true } : {}),
-        } satisfies ChatMessage;
-      })
-      .slice(-MAX_SAVED_MESSAGES);
-  } catch {
-    return [];
-  }
+/** A small constellation that draws itself while the answer is on its way. */
+const Thinking = () => (
+  <div className="chat-thinking">
+    <svg viewBox="0 0 92 30" aria-hidden="true">
+      <polyline points="6,22 26,9 46,19 66,6 86,17" pathLength="1" />
+      {[[6, 22], [26, 9], [46, 19], [66, 6], [86, 17]].map(([x, y]) => (
+        <circle key={x} cx={x} cy={y} r="3" />
+      ))}
+    </svg>
+    Thinking
+  </div>
+);
+
+interface ChatPanelProps {
+  chat: ReturnType<typeof useChat>;
+  onClose: () => void;
 }
 
-export function ChatWidget({ className }: CopilotChatProps = {}) {
-  const [isMounted, setIsMounted] = useState(false);
-  const [isOpen, setIsOpen] = useState(false);
-  const [isClosing, setIsClosing] = useState(false);
-  const [isChatHovering, setIsChatHovering] = useState(false);
-  const [input, setInput] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [isTyping, setIsTyping] = useState(false);
-  const [messages, setMessages] = useState<ChatMessage[]>(() => loadSessionMessages());
-  const [quickPrompts, setQuickPrompts] = useState<string[]>([]);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const typingIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+const ChatPanel = ({ chat, onClose }: ChatPanelProps) => {
+  const { messages, isWaiting, isBusy, typingId } = chat;
+  const [draft, setDraft] = useState('');
+  const panel = useRef<HTMLElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const star = useRef<HTMLDivElement>(null);
+  const sky = useRef<ReturnType<typeof createChatSky> | null>(null);
+  /** Stays on the newest text, until the visitor scrolls up to read. */
+  const isFollowing = useRef(true);
+  const isStill = useReducedMotion();
+  const isChatting = messages.length > 0;
+  const lettersLeft = MAX_QUESTION_LENGTH - draft.length;
 
   useEffect(() => {
-    const frameId = window.requestAnimationFrame(() => {
-      setIsMounted(true);
-      // Randomly select 4 prompts from allQuickPrompts.
-      const shuffled = [...allQuickPrompts].sort(() => 0.5 - Math.random());
-      setQuickPrompts(shuffled.slice(0, 4));
-    });
+    // On a phone, focusing the message box would open the keyboard over the questions.
+    const target = window.matchMedia('(pointer: fine)').matches ? input.current : panel.current;
+    target?.focus({ preventScroll: true });
+  }, []);
+
+  useEffect(() => {
+    if (!window.matchMedia(FULL_SCREEN).matches) return;
+    const page = document.documentElement;
+    const lenis = getLenisInstance();
+    lenis?.stop();
+    page.style.overflow = 'hidden';
     return () => {
-      window.cancelAnimationFrame(frameId);
-      if (typingIntervalRef.current) {
-        clearInterval(typingIntervalRef.current);
-      }
+      page.style.overflow = '';
+      lenis?.start();
     };
   }, []);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-
-    const trimmedMessages = messages.slice(-MAX_SAVED_MESSAGES);
-    window.sessionStorage.setItem(CHAT_SESSION_KEY, JSON.stringify(trimmedMessages));
-  }, [messages]);
-
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, isLoading, isTyping]);
-
-  useEffect(() => {
-    if (!isOpen || isLoading || isTyping || messages.length > 0) return;
-
-    const timer = window.setTimeout(() => {
-      void typeOutMessage(welcomeMessage);
-    }, 260);
-
-    return () => window.clearTimeout(timer);
-  }, [isOpen, isLoading, isTyping, messages.length]);
-
-  useEffect(() => {
-    const isMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 767;
-    if (!(isOpen || isClosing) || !isMobileViewport) {
-      return undefined;
-    }
-
-    const lenis = getLenisInstance();
-    if (lenis) {
-      lenis.stop();
-    }
-
-    const preventScroll = (event: Event) => {
-      const target = event.target as HTMLElement | null;
-      if (target && target.closest('[data-chat-scroll], [data-chat-panel]')) {
-        return;
-      }
-      event.preventDefault();
+    // A phone's keyboard covers the page instead of resizing it, so fit the chat into what is left.
+    const view = window.visualViewport;
+    if (!view) return;
+    const fit = () => {
+      if (view.scale > 1.01) return;
+      panel.current?.style.setProperty('--view-height', `${view.height}px`);
+      panel.current?.style.setProperty('--view-top', `${view.offsetTop}px`);
     };
-
-    const preventKeyboardScroll = (event: KeyboardEvent) => {
-      if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Space'].includes(event.key)) {
-        event.preventDefault();
-      }
-    };
-
-    window.addEventListener('wheel', preventScroll, { passive: false });
-    window.addEventListener('touchmove', preventScroll, { passive: false });
-    window.addEventListener('keydown', preventKeyboardScroll);
-
+    fit();
+    view.addEventListener('resize', fit);
+    view.addEventListener('scroll', fit);
     return () => {
-      if (lenis) {
-        lenis.start();
-      }
-      window.removeEventListener('wheel', preventScroll);
-      window.removeEventListener('touchmove', preventScroll);
-      window.removeEventListener('keydown', preventKeyboardScroll);
+      view.removeEventListener('resize', fit);
+      view.removeEventListener('scroll', fit);
     };
-  }, [isOpen, isClosing]);
+  }, []);
 
   useEffect(() => {
-    const isMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 767;
-    const shouldLockBackground = (isOpen || isClosing) && isMobileViewport;
-
-    if (!shouldLockBackground) return undefined;
-
-    const preventScroll = (event: Event) => {
-      const target = event.target as HTMLElement | null;
-      if (target && target.closest('[data-chat-scroll], [data-chat-panel]')) {
-        return;
-      }
-      event.preventDefault();
-    };
-
-    const preventKeyboardScroll = (event: KeyboardEvent) => {
-      if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Space'].includes(event.key)) {
-        event.preventDefault();
-      }
-    };
-
-    window.addEventListener('wheel', preventScroll, { passive: false });
-    window.addEventListener('touchmove', preventScroll, { passive: false });
-    window.addEventListener('keydown', preventKeyboardScroll);
-
+    if (!canvas.current || !star.current) return;
+    const drawing = createChatSky(canvas.current, star.current);
+    sky.current = drawing;
+    const observer = new ResizeObserver(() => drawing.resize());
+    observer.observe(canvas.current);
+    if (!isStill) drawing.start();
     return () => {
-      window.removeEventListener('wheel', preventScroll);
-      window.removeEventListener('touchmove', preventScroll);
-      window.removeEventListener('keydown', preventKeyboardScroll);
+      observer.disconnect();
+      drawing.stop();
     };
-  }, [isOpen, isChatHovering, isClosing]);
+  }, [isStill]);
 
-  function typeOutMessage(fullText: string): Promise<void> {
-    return new Promise<void>((resolve) => {
-      const messageId = `${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  useEffect(() => sky.current?.setMood({ isChatting, isThinking: isWaiting }), [isChatting, isWaiting]);
 
-      // Faster typing for a snappier open experience
-      const totalChars = fullText.length;
-      const targetDuration = Math.min(5000, Math.max(800, totalChars * 22));
-      const stepInterval = 24;
-      const totalSteps = Math.max(1, Math.floor(targetDuration / stepInterval));
-      const charsPerStep = Math.max(1, Math.ceil(totalChars / totalSteps));
+  useEffect(() => {
+    if (typingId) sky.current?.burst();
+  }, [typingId]);
 
-      let currentIndex = 0;
+  const handlePointerMove = ({ currentTarget, clientX, clientY, pointerType }: PointerEvent) => {
+    if (pointerType !== 'mouse') return;
+    const { left, top, width, height } = currentTarget.getBoundingClientRect();
+    sky.current?.lookAt(((clientX - left) / width) * 2 - 1, ((clientY - top) / height) * 2 - 1);
+  };
 
-      // Add empty bot message bubble
-      setMessages((current) => [
-        ...current,
-        { id: messageId, sender: 'bot', text: '', time },
-      ]);
-
-      if (typingIntervalRef.current) {
-        clearInterval(typingIntervalRef.current);
-      }
-
-      typingIntervalRef.current = setInterval(() => {
-        currentIndex = Math.min(totalChars, currentIndex + charsPerStep);
-        const currentSlice = fullText.slice(0, currentIndex);
-
-        setMessages((current) =>
-          current.map((msg) => (msg.id === messageId ? { ...msg, text: currentSlice } : msg))
-        );
-
-        if (currentIndex >= totalChars) {
-          if (typingIntervalRef.current) {
-            clearInterval(typingIntervalRef.current);
-            typingIntervalRef.current = null;
-          }
-          resolve();
-        }
-      }, stepInterval);
+  const followLog = useCallback((log: HTMLDivElement | null) => {
+    const box = scroller.current;
+    if (!log || !box) return;
+    const observer = new ResizeObserver(() => {
+      if (isFollowing.current) box.scrollTop = box.scrollHeight;
     });
-  }
+    observer.observe(log);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, []);
 
-  async function sendMessage(textToSend: string): Promise<void> {
-    const text = textToSend.trim();
-    if (!text || isLoading || isTyping || text.length > MAX_MESSAGE_LENGTH) return;
+  const ask = (question: string) => {
+    isFollowing.current = true;
+    chat.ask(question);
+  };
 
-    const userMessage = createMessage('user', text);
-    const conversation = [...messages, userMessage];
-    setMessages(conversation);
-    setInput('');
-    setIsLoading(true);
+  const submit = (event?: FormEvent) => {
+    event?.preventDefault();
+    if (isBusy || !draft.trim()) return;
+    ask(draft);
+    setDraft('');
+  };
 
-    try {
-      const response = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: text,
-          history: conversation.slice(-13, -1).map(({ sender, text: messageText }) => ({
-            role: sender === 'bot' ? 'assistant' : 'user',
-            text: messageText,
-          })),
-        }),
-      });
-      const data = (await response.json()) as ChatResponse;
-      if (!response.ok || !data.reply) throw new Error(data.error ?? 'Unable to send message.');
+  const handleKeyDown = (event: KeyboardEvent) => {
+    if (event.key === 'Escape') onClose();
+  };
 
-      setIsLoading(false);
-      setIsTyping(true);
-      // Post-process to remove em dashes and replace with proper punctuation
-      const cleanedReply = (data.reply as string).replace(/—/g, ', ').replace(/–/g, '-');
-      await typeOutMessage(cleanedReply);
-    } catch (requestError) {
-      console.error('Chat request failed', requestError);
-      setMessages((current) => [...current, createMessage('bot', 'I am unavailable right now. Please try again shortly.', true)]);
-    } finally {
-      setIsLoading(false);
-      setIsTyping(false);
-    }
-  }
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>): void {
+  const handleInputKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
     event.preventDefault();
-    void sendMessage(input);
-  }
+    submit();
+  };
 
-  function clearChat(): void {
-    if (typingIntervalRef.current) {
-      clearInterval(typingIntervalRef.current);
-      typingIntervalRef.current = null;
-    }
-    setIsTyping(false);
-    setIsLoading(false);
-    setMessages([]);
-    if (typeof window !== 'undefined') {
-      window.sessionStorage.removeItem(CHAT_SESSION_KEY);
-    }
-    setInput('');
-    // Regenerate random prompts
-    const shuffled = [...allQuickPrompts].sort(() => 0.5 - Math.random());
-    setQuickPrompts(shuffled.slice(0, 4));
-  }
+  return (
+    <motion.section
+      ref={panel}
+      className="chat-panel"
+      role="dialog"
+      aria-label="Chat with Jason's AI assistant"
+      tabIndex={-1}
+      data-lenis-prevent
+      data-chatting={isChatting}
+      data-thinking={isWaiting}
+      onKeyDown={handleKeyDown}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={() => sky.current?.lookAt(0, 0)}
+      initial={isStill ? { opacity: 0 } : { opacity: 0, clipPath: BUTTON_SHAPE }}
+      animate={isStill ? { opacity: 1 } : { opacity: 1, clipPath: WINDOW_SHAPE }}
+      exit={isStill ? { opacity: 0 } : { opacity: 0, clipPath: BUTTON_SHAPE, transition: { duration: 0.32, ease: [0.5, 0, 0.8, 0.4], opacity: { delay: 0.2, duration: 0.12 } } }}
+      transition={{ duration: isStill ? 0.15 : 0.65, ease: [0.16, 1, 0.3, 1], opacity: { duration: 0.15 } }}
+    >
+      <canvas ref={canvas} className="chat-sky" aria-hidden="true" />
+      <div ref={star} className="chat-star">
+        <Star />
+      </div>
 
-  function closeChat(): void {
-    if (isClosing) return;
-    setIsClosing(true);
-    window.setTimeout(() => {
-      setIsOpen(false);
-      setIsClosing(false);
-    }, 260);
-  }
+      <header className="chat-header">
+        <h2 hidden={!isChatting}>Jason's AI assistant</h2>
+        {isChatting && (
+          <button type="button" onClick={chat.clear} aria-label="Start a new chat" title="New chat">
+            <SquarePen size={19} aria-hidden="true" />
+          </button>
+        )}
+        <button type="button" onClick={onClose} aria-label="Close chat" title="Close">
+          <X size={22} aria-hidden="true" />
+        </button>
+      </header>
 
-  if (!isMounted) return null;
-
-  const shouldRenderPanel = isOpen || isClosing;
-
-  return ReactDOM.createPortal(
-    <>
-      <style>{`
-        .chat-panel {
-          width: min(360px, calc(100vw - 48px - env(safe-area-inset-left) - env(safe-area-inset-right)));
-          height: min(620px, calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
-        }
-
-        @media (min-width: 768px) and (max-width: 1023px) {
-          .chat-panel {
-            width: min(440px, calc(100vw - 48px - env(safe-area-inset-left) - env(safe-area-inset-right)));
-            height: min(740px, calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
-          }
-
-          .chat-launcher {
-            width: 64px;
-            height: 64px;
-          }
-
-          .chat-launcher svg {
-            width: 25px;
-            height: 25px;
-          }
-        }
-
-        @media (min-width: 1024px) {
-          .chat-panel {
-            width: min(480px, calc(100vw - 48px - env(safe-area-inset-left) - env(safe-area-inset-right)));
-            height: min(760px, calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
-          }
-
-          .chat-launcher {
-            width: 68px;
-            height: 68px;
-          }
-
-          .chat-launcher svg {
-            width: 27px;
-            height: 27px;
-          }
-        }
-
-        @keyframes chat-in {
-          0% {
-            opacity: 0;
-            transform: translateY(26px) scale(0.9);
-          }
-          60% {
-            opacity: 1;
-            transform: translateY(-4px) scale(1.01);
-          }
-          100% {
-            opacity: 1;
-            transform: translateY(0) scale(1);
-          }
-        }
-
-        @keyframes chat-out {
-          0% {
-            opacity: 1;
-            transform: translateY(0) scale(1);
-          }
-          100% {
-            opacity: 0;
-            transform: translateY(20px) scale(0.96);
-          }
-        }
-      `}</style>
       <div
-        className={`fixed bottom-6 right-6 z-[999999] flex flex-col items-end${className ? ` ${className}` : ''}`}
-        data-lenis-prevent
-        style={{ position: 'fixed', bottom: 'calc(24px + env(safe-area-inset-bottom))', right: 'calc(24px + env(safe-area-inset-right))', zIndex: 999999, pointerEvents: 'auto', width: 'max-content', maxWidth: 'calc(100vw - 48px - env(safe-area-inset-left) - env(safe-area-inset-right))', boxSizing: 'border-box' }}
+        ref={scroller}
+        className="chat-scroll"
+        onScroll={({ currentTarget: box }) => {
+          isFollowing.current = box.scrollHeight - box.scrollTop - box.clientHeight < FOLLOW_DISTANCE;
+        }}
       >
-      {shouldRenderPanel && (
-        <section
-          className="chat-panel mb-4 flex flex-col overflow-hidden rounded-[24px] border border-gray-800 bg-[#000000] text-white shadow-[0_25px_50px_-12px_rgba(0,0,0,0.6)]"
-          aria-label="Chat with Jason's assistant"
-          data-chat-panel
-          onMouseEnter={() => setIsChatHovering(true)}
-          onMouseLeave={() => setIsChatHovering(false)}
-          style={{
-            position: 'static',
-            maxWidth: 'calc(100vw - 48px - env(safe-area-inset-left) - env(safe-area-inset-right))',
-            maxHeight: 'calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom))',
-            display: 'flex',
-            flexDirection: 'column',
-            overflow: 'hidden',
-            boxSizing: 'border-box',
-            opacity: 1,
-            transform: 'translateY(0) scale(1)',
-            transformOrigin: 'bottom right',
-            willChange: 'transform, opacity',
-            animation: isClosing ? 'chat-out 0.3s cubic-bezier(0.2, 0, 0.2, 1) both' : 'chat-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both',
-          }}
-        >
-          <header className="relative z-10 flex min-w-0 shrink-0 items-center gap-3 overflow-hidden border-b border-gray-800 bg-black" style={{ position: 'relative', zIndex: 10, backgroundColor: '#000000', overflow: 'hidden', flexShrink: 0, padding: '12px 16px', boxSizing: 'border-box' }}>
-            <div className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-black">
-              <Bot size={17} className="text-white" />
-              <span className="absolute -bottom-1 -right-1 h-3 w-3 rounded-full border-2 border-white bg-green-500 shadow-[0_0_10px_rgba(34,197,94,0.9)]" />
-            </div>
-            <div className="min-w-0 flex-1 overflow-hidden">
-              <h2 className="flex items-center gap-1.5 text-base font-semibold tracking-tight text-white">
-                Jason's AI Assistant
-                <Sparkles size={13} className="shrink-0 text-white" />
-              </h2>
-              <p className="mt-0.5 flex items-center gap-1.5 text-sm text-green-400"><span className="h-1.5 w-1.5 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.8)]" />Online - replies in seconds</p>
-            </div>
-            <div className="flex shrink-0 items-center gap-1">
-              <button
-                className="min-h-11 min-w-11 rounded-xl p-2 text-gray-400 transition-colors hover:bg-gray-800 hover:text-white"
-                type="button"
-                onClick={clearChat}
-                aria-label="Clear chat history"
-                title="Clear chat history"
-              >
-                <RefreshCw size={16} />
-              </button>
-              <button
-                className="min-h-11 min-w-11 rounded-xl p-2 text-gray-400 transition-colors hover:bg-gray-800 hover:text-white"
-                type="button"
-                onClick={closeChat}
-                aria-label="Close chat"
-              >
-                <X size={18} />
-              </button>
-            </div>
-          </header>
-
-          {/* Messages */}
-          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-gray-950" data-chat-scroll aria-live="polite" style={{ minHeight: 0, flex: '1 1 auto', overflowY: 'auto', overflowX: 'hidden', boxSizing: 'border-box', padding: '16px 16px 20px', scrollbarWidth: 'auto', msOverflowStyle: 'auto' }}>
-            {messages.map((message) => {
-              const isAssistant = message.sender === 'bot';
+        {isChatting ? (
+          <div ref={followLog} className="chat-log" role="log" aria-busy={isBusy}>
+            {messages.map((message, index) => {
+              if (message.sender === 'user') return <p key={message.id} className="chat-question">{message.text}</p>;
+              if (!message.isError) return <Answer key={message.id} text={message.text} isTyping={message.id === typingId} onTyped={chat.finishTyping} />;
               return (
-                <div className={`flex w-full min-w-0 items-start gap-3 ${isAssistant ? '' : 'justify-end'}`} key={message.id} style={{ width: '100%', minWidth: 0, gap: 12 }}>
-                  {isAssistant && (
-                    <div className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-white text-black">
-                      <Bot size={13} />
-                    </div>
+                <div key={message.id} className="chat-error">
+                  <p>{message.text}</p>
+                  {index === messages.length - 1 && (
+                    <button type="button" onClick={chat.retry}>
+                      <RotateCcw size={16} aria-hidden="true" />
+                      Try again
+                    </button>
                   )}
-                      <div className={`flex min-w-0 flex-col ${isAssistant ? 'items-start' : 'items-end'}`} style={{ minWidth: 0, maxWidth: isAssistant ? 'calc(100% - 0px)' : '80%' }}>
-                        <div className={`inline-block w-fit min-w-[48px] max-w-full break-words text-sm leading-relaxed ${message.isError ? 'my-1 rounded-xl border border-gray-700 bg-gray-900 text-sm text-gray-300' : isAssistant ? 'rounded-2xl rounded-tl-sm border border-gray-800 bg-gray-900 text-gray-100' : 'rounded-2xl rounded-tr-sm bg-white text-black shadow-sm'}`} style={{ display: 'inline-block', width: 'fit-content', minWidth: 48, maxWidth: '100%', overflowWrap: 'anywhere', whiteSpace: 'pre-wrap', boxSizing: 'border-box', padding: message.isError ? 12 : '10px 14px' }}>
-                          {isAssistant ? (
-                            <ReactMarkdown
-                              components={{
-                                strong: ({ children }) => <strong className="font-bold">{children}</strong>,
-                                em: ({ children }) => <em className="italic">{children}</em>,
-                                p: ({ children }) => <p className="mb-1 last:mb-0">{children}</p>,
-                                a: ({ href, children }) => <a href={href} className="text-cyan-400 hover:text-cyan-300 underline" target="_blank" rel="noopener noreferrer">{children}</a>,
-                              }}
-                            >
-                              {message.text}
-                            </ReactMarkdown>
-                          ) : (
-                            message.text
-                          )}
-                    </div>
-                        <span className="text-sm text-gray-500" style={{ padding: '4px 4px 0' }}>{message.time}</span>
-                  </div>
                 </div>
               );
             })}
-
-            {isLoading && (
-              <div className="flex items-start gap-2">
-                <div className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-white text-black">
-                  <Bot size={13} />
-                </div>
-                <div className="flex items-center gap-1.5 rounded-2xl rounded-tl-sm border border-gray-800 bg-gray-900 px-3.5 py-2.5">
-                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-gray-500 [animation-delay:0ms]" />
-                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-gray-500 [animation-delay:150ms]" />
-                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-gray-500 [animation-delay:300ms]" />
-                </div>
-              </div>
-            )}
-
-            <div ref={messagesEndRef} />
+            {isWaiting && <Thinking />}
           </div>
-
-          {/* Footer */}
-          <footer className="shrink-0 border-t border-gray-800 bg-black" style={{ flexShrink: 0, boxSizing: 'border-box', overflow: 'hidden', padding: '12px 16px', width: '100%' }}>
-            <div className="mb-2 flex justify-center text-center text-sm font-medium uppercase tracking-[0.18em] text-gray-400">
-              Developed by Jason
-            </div>
-            {messages.length === 1 && !isLoading && !isTyping && (
-              <div className="grid grid-cols-2 gap-2 border-b border-gray-800 bg-black" style={{ padding: '4px 0 10px', maxWidth: '100%', overflow: 'hidden' }}>
-                {quickPrompts.map((prompt, index) => (
-                  <button
-                    type="button"
-                    key={prompt}
-                    onClick={() => void sendMessage(prompt)}
-                    disabled={isLoading || isTyping}
-                    className="rounded-lg border border-gray-700 bg-gray-900 text-left text-gray-200 transition-colors hover:border-white hover:text-white disabled:pointer-events-none disabled:opacity-40 animate-fade-in"
-                    style={{
-                      padding: '8px 10px',
-                      minHeight: 44,
-                      fontSize: 14,
-                      lineHeight: 1.25,
-                      whiteSpace: 'normal',
-                      overflowWrap: 'anywhere',
-                      boxSizing: 'border-box',
-                      animation: `fadeInUp 0.3s ease-out ${index * 0.1}s both`
-                    }}
-                  >
-                    {prompt}
-                  </button>
-                ))}
-              </div>
-            )}
-            <div style={{ paddingTop: 16, width: '100%', boxSizing: 'border-box' }}>
-              <form
-                className="flex items-center gap-2 rounded-2xl border border-gray-700 bg-gray-900 transition-colors focus-within:border-white focus-within:ring-2 focus-within:ring-gray-700"
-                onSubmit={handleSubmit}
-                style={{ padding: '6px 6px 6px 12px', gap: 8 }}
-              >
-                <input
-                  ref={inputRef}
-                  value={input}
-                  onChange={(event) => setInput(event.target.value)}
-                  placeholder="Message Jason's AI assistant..."
-                  maxLength={MAX_MESSAGE_LENGTH}
-                  aria-label="Message"
-                  autoComplete="off"
-                  spellCheck={false}
-                  className="min-w-0 flex-1 bg-transparent px-2 text-base text-slate-700 outline-none placeholder:text-slate-500 sm:text-sm"
-                  style={{
-                    minWidth: 0,
-                    flex: '1 1 auto',
-                    paddingLeft: 8,
-                    paddingRight: 8,
-                    WebkitAppearance: 'none',
-                    appearance: 'none',
-                    WebkitTextFillColor: '#334155',
-                    color: '#334155',
-                    background: 'transparent',
-                    caretColor: '#334155',
-                    opacity: 1,
-                  }}
-                />
-                <button
-                  type="submit"
-                  aria-label="Send message"
-                  disabled={!input.trim() || isLoading || isTyping}
-                  className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-xl bg-white text-black transition-all hover:bg-gray-300 active:scale-95 disabled:pointer-events-none disabled:opacity-30"
-                >
-                  <Send size={15} />
-                </button>
-              </form>
-            </div>
-            <p
-              className="px-4 text-center text-sm leading-relaxed text-gray-500"
-              style={{ marginTop: 6, paddingBottom: 1, paddingTop: 0 }}
-            >
-              Conversations are not saved after the session.
-            </p>
-          </footer>
-        </section>
-      )}
-
-      {!isOpen && !isClosing && (
-        <button
-          className="chat-launcher group relative grid h-14 w-14 place-items-center rounded-full border border-white/20 bg-black/30 text-white shadow-[0_18px_35px_-12px_rgba(0,0,0,0.55)] backdrop-blur-md transition-transform duration-300 hover:scale-105 active:scale-95"
-          type="button"
-          onClick={() => {
-            setIsClosing(false);
-            setIsOpen(true);
-          }}
-          aria-label="Open chat assistant"
-        >
-          <span className="absolute inset-0 rounded-full bg-white/10 opacity-0 blur-md transition-opacity group-hover:opacity-100" />
-          <MessageSquare className="relative" size={22} />
-        </button>
-      )}
+        ) : (
+          <Welcome onAsk={ask} />
+        )}
       </div>
+
+      <form className="chat-form" onSubmit={submit}>
+        <div className="chat-box" data-busy={isBusy}>
+          {/* The copy of the text makes the box grow with it. */}
+          <div className="chat-input" data-text={draft}>
+            <textarea
+              ref={input}
+              rows={1}
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={handleInputKeyDown}
+              maxLength={MAX_QUESTION_LENGTH}
+              placeholder="Ask about Jason"
+              aria-label="Your question"
+              enterKeyHint="send"
+              autoComplete="off"
+            />
+          </div>
+          {typingId ? (
+            <button key="skip" type="button" onClick={chat.finishTyping} aria-label="Show the whole answer now" title="Show the whole answer">
+              <ChevronsDown size={21} aria-hidden="true" />
+            </button>
+          ) : (
+            <button key="send" type="submit" disabled={isBusy || !draft.trim()} aria-label="Send question" title="Send">
+              <ArrowUp size={21} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        <p>{lettersLeft < COUNTDOWN_FROM ? `${lettersLeft} characters left.` : 'Developed by Jason. Clears when this tab closes.'}</p>
+      </form>
+    </motion.section>
+  );
+};
+
+export const ChatWidget = () => {
+  const [isOpen, setIsOpen] = useState(false);
+  const launcher = useRef<HTMLButtonElement>(null);
+  const chat = useChat();
+  const { finishTyping, typingId } = chat;
+
+  const close = () => {
+    finishTyping();
+    setIsOpen(false);
+  };
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const button = launcher.current;
+    return () => button?.focus({ preventScroll: true });
+  }, [isOpen]);
+
+  useEffect(() => {
+    // Someone who went to another tab while waiting sees there that the answer has arrived.
+    if (!typingId || !document.hidden) return;
+    const title = document.title;
+    const restore = () => {
+      document.title = title;
+    };
+    document.title = "Answer ready | Jason's AI assistant";
+    document.addEventListener('visibilitychange', restore, { once: true });
+    return () => {
+      document.removeEventListener('visibilitychange', restore);
+      restore();
+    };
+  }, [typingId]);
+
+  return createPortal(
+    <>
+      <button ref={launcher} type="button" className="chat-launcher" data-hidden={isOpen} onClick={() => setIsOpen(true)} aria-label="Open chat assistant">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <path className="chat-bubble" d="M16 4C9 4 4 8.6 4 14.6c0 3.3 1.6 6.1 4.2 8V28l5-3.1c.9.2 1.8.3 2.8.3 7 0 12-4.7 12-10.6S23 4 16 4Z" />
+          <path className="chat-bubble-star" d="M16 7.6l.8 6.2 6.2.8-6.2.8-.8 6.2-.8-6.2-6.2-.8 6.2-.8z" />
+        </svg>
+      </button>
+      <AnimatePresence>{isOpen && <ChatPanel chat={chat} onClose={close} />}</AnimatePresence>
     </>,
     document.body,
   );
-}
+};

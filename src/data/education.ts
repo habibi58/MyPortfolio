@@ -1,82 +1,80 @@
 // Portfolio Data - Education
 
-export interface EducationItem {
-  id: number;
-  school: string;
+export interface School {
+  id: string;
+  name: string;
   level: string;
-  levelKey: 'c' | 's' | 'j' | 'e';
-  course: string;
   location: string;
-  years: string;
-  icon: string;
-  yearCount: number;
+  startYear: number;
+  endYear: number;
+  /** Colour of this school on the years bar. */
+  color: string;
 }
 
-export const educationData: EducationItem[] = [
+export interface Degree extends School {
+  program: string;
+  honors: string;
+  capstone: string;
+}
+
+export const degree: Degree = {
+  id: 'college',
+  name: 'Binangonan Catholic College',
+  level: 'College',
+  program: 'Bachelor of Science in Information Technology',
+  honors: 'Cum Laude',
+  capstone: 'Student Diagnostic Test System',
+  location: 'Binangonan, Rizal',
+  startYear: 2022,
+  endYear: 2026,
+  color: '#f5cd7d',
+};
+
+/** Oldest first, so the list reads in the same direction as the years bar. */
+export const earlierSchools: School[] = [
   {
-    id: 1,
-    school: 'Binangonan Catholic College',
-    level: 'College',
-    levelKey: 'c',
-    course: 'Bachelor of Science in Information Technology',
+    id: 'llama',
+    name: 'Llama International School',
+    level: 'Elementary',
+    location: 'Hail, Saudi Arabia',
+    startYear: 2009,
+    endYear: 2015,
+    color: '#4468bd',
+  },
+  {
+    id: 'rubus-al-hekma',
+    name: 'Rubu’s Al Hekma Global School',
+    level: 'Junior High',
+    location: 'Hail, Saudi Arabia',
+    startYear: 2015,
+    endYear: 2018,
+    color: '#4f83e6',
+  },
+  {
+    id: 'new-era',
+    name: 'New Era University',
+    level: 'Junior High',
+    location: 'Quezon City',
+    startYear: 2018,
+    endYear: 2019,
+    color: '#6ca0fa',
+  },
+  {
+    id: 'margarito-duavit',
+    name: 'Margarito A. Duavit National High School',
+    level: 'Junior High',
     location: 'Binangonan, Rizal',
-    years: '2022 – 2026',
-    icon: '🎓',
-    yearCount: 4,
+    startYear: 2019,
+    endYear: 2020,
+    color: '#93bcff',
   },
   {
-    id: 2,
-    school: 'Binangonan Catholic College',
-    level: 'Senior High',
-    levelKey: 's',
-    course: 'STEM – Science, Technology, Engineering, and Mathematics',
+    id: 'senior-high',
+    name: 'Binangonan Catholic College',
+    level: 'Senior High, STEM',
     location: 'Binangonan, Rizal',
-    years: '2019 – 2021',
-    icon: '🏫',
-    yearCount: 2,
-  },
-  {
-    id: 3,
-    school: 'Margarito A. Duavit National High School',
-    level: 'Junior High',
-    levelKey: 'j',
-    course: '',
-    location: 'Binangonan, Rizal',
-    years: '2019 – 2020',
-    icon: '📚',
-    yearCount: 1,
-  },
-  {
-    id: 4,
-    school: 'New Era University',
-    level: 'Junior High',
-    levelKey: 'e',
-    course: '',
-    location: 'Quezon, City',
-    years: '2018 – 2019',
-    icon: '✏️',
-    yearCount: 1,
-  },
-  {
-    id: 5,
-    school: 'Rubu’s Al Hekma Global School',
-    level: 'Junior High',
-    levelKey: 'e',
-    course: '',
-    location: 'Hail, Kingdom of Saudi Arabia',
-    years: '2015 – 2018',
-    icon: '✏️',
-    yearCount: 3,
-  },
-  {
-    id: 6,
-    school: 'Llama International School',
-    level: 'Junior High',
-    levelKey: 'e',
-    course: '',
-    location: 'Hail, Kingdom of Saudi Arabia',
-    years: '2009 – 2015',
-    icon: '✏️',
-    yearCount: 6,
+    startYear: 2020,
+    endYear: 2022,
+    color: '#c3dbff',
   },
 ];

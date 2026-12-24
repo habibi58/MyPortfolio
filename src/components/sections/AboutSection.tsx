@@ -1,137 +1,126 @@
-// About Section Component
-import { motion, useInView, useSpring, useTransform } from 'framer-motion';
-import { useRef, useEffect } from 'react';
-import { stats } from '../../data';
+import { Fragment, lazy, Suspense, useEffect, useRef } from 'react';
+import { motion, useInView, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
+import type { MotionValue } from 'framer-motion';
+import { ArrowDown } from 'lucide-react';
+import { about, stats } from '../../data';
+import type { TextPart } from '../../data';
+import { useWindowSize } from '../../hooks';
+import { Reveal, RevealWords } from '../ui/Reveal/Reveal';
 import { SectionHeading } from '../ui/SectionHeading/SectionHeading';
-import { Card } from '../ui/Card/Card';
-import { containerVariants, itemVariants } from '../../animations/variants';
-import Lanyard from '../ui/Lanyard/Lanyard';
-import ScrollReveal from '../ui/ScrollReveal/ScrollReveal';
+import { StarPath } from './StarPath';
+import './AboutSection.css';
 
-const AnimatedCounter = ({ value }: { value: string }) => {
-  const ref = useRef<HTMLSpanElement>(null);
-  const isInView = useInView(ref, { once: true, margin: "-50px" });
+/** The 3D badge is a big download, so only screens wide enough to show it load it. */
+const Lanyard = lazy(() => import('../ui/Lanyard/Lanyard'));
+const BADGE_MIN_WIDTH = 1024;
 
-  const numMatch = value.match(/[\d.]+/);
-  const suffixMatch = value.match(/[^\d.]+/);
-
-  const numValue = numMatch ? parseFloat(numMatch[0]) : 0;
-  const suffix = suffixMatch ? suffixMatch[0] : '';
-  const isFloat = value.includes('.');
-
-  const springValue = useSpring(0, {
-    bounce: 0,
-    duration: 2500,
-  });
+const CountUp = ({ value }: { value: number }) => {
+  const ref = useRef<HTMLElement>(null);
+  const isInView = useInView(ref, { once: true, margin: '-50px' });
+  const spring = useSpring(0, { bounce: 0, duration: 2500 });
+  const shown = useTransform(spring, (current) => Math.round(current));
 
   useEffect(() => {
-    if (isInView) {
-      springValue.set(numValue);
-    }
-  }, [isInView, numValue, springValue]);
+    if (isInView) spring.set(value);
+  }, [isInView, spring, value]);
 
-  const displayValue = useTransform(springValue, (current) => {
-    return (isFloat ? current.toFixed(1) : Math.floor(current)) + suffix;
-  });
-
-  return <motion.span ref={ref}>{displayValue}</motion.span>;
+  return <motion.strong ref={ref}>{shown}</motion.strong>;
 };
 
-export const AboutSection = () => {
+interface LitWordProps {
+  word: string;
+  isStrong?: boolean;
+  progress: MotionValue<number>;
+  range: [start: number, end: number];
+}
+
+const LitWord = ({ word, isStrong, progress, range }: LitWordProps) => {
+  const opacity = useTransform(progress, range, [0.2, 1]);
+  return <motion.span className={isStrong ? 'is-strong' : undefined} style={{ opacity }}>{word}</motion.span>;
+};
+
+/** Text that lights up word by word as the page scrolls. */
+const LitText = ({ parts, className }: { parts: TextPart[]; className: string }) => {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const isStill = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 0.92', 'end 0.78'] });
+  const words = parts.flatMap(({ text, isStrong }) => text.split(' ').map((word) => ({ word, isStrong })));
+
   return (
-    <section id="about" style={{ marginBottom: '200px' }} className="relative min-h-screen py-24 overflow-visible flex flex-col justify-center">
-      {/* Decorative elements */}
-      <div className="absolute top-0 right-0 w-96 h-96 rounded-full bg-blue-500/[0.02] blur-[100px]" />
-      <div className="absolute bottom-0 left-0 w-80 h-80 rounded-full bg-blue-400/[0.02] blur-[100px]" />
+    <p ref={ref} className={className}>
+      {words.map(({ word, isStrong }, index) => (
+        <Fragment key={index}>
+          {isStill
+            ? <span className={isStrong ? 'is-strong' : undefined}>{word}</span>
+            : <LitWord word={word} isStrong={isStrong} progress={scrollYProgress} range={[index / words.length, Math.min(1, (index + 3) / words.length)]} />}{' '}
+        </Fragment>
+      ))}
+    </p>
+  );
+};
 
-      <div className="about-container container-custom relative">
-        <SectionHeading
-          subtitle="ABOUT ME"
-          title=""
-        />
+const HangingBadge = () => {
+  const ref = useRef<HTMLDivElement>(null);
+  const isNear = useInView(ref, { once: true, margin: '800px 0px' });
+  const isOnScreen = useInView(ref);
+  const hasArrived = useInView(ref, { once: true, amount: 0.5 });
 
-        {/* Explicit spacer below the heading */}
-        <div style={{ height: '30px' }} aria-hidden="true" />
+  return (
+    <div ref={ref} className="about-badge-3d">
+      <Suspense fallback={null}>
+        {isNear && <Lanyard position={[0, 0, 17]} isOnScreen={isOnScreen} hasArrived={hasArrived} />}
+      </Suspense>
+    </div>
+  );
+};
 
-        {/* Two-column layout: Text left, Lanyard right */}
-        <div className="grid w-full grid-cols-1 items-center gap-16 overflow-visible lg:grid-cols-2">
-          {/* Left Content */}
-          <motion.div
-            variants={containerVariants}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-          >
-            <div className="flex flex-col gap-10">
-              {[
-                {
-                  title: 'Passionate About Technology',
-                  text: `Passionate about technology and problem-solving, with a strong interest in building modern digital solutions. I am continuously learning and improving my skills to create efficient, reliable, and impactful systems that support real-world needs.`,
-                },
-                {
-                  title: 'My Interests & Expertise',
-                  text: `I am interested in learning web development, cloud computing, and programming. I am passionate about building efficient solutions and continuously improving my knowledge of modern technologies.`,
-                },
-                {
-                  title: 'Career Goals',
-                  text: `I have a strong background in technology with growing skills in web development, cloud technologies, and programming. I am passionate about building efficient solutions, solving technical problems, and continuously improving my knowledge of modern systems and tools.`,
-                },
-              ].map((item, i) => (
-                <motion.div key={i} variants={itemVariants} className="group">
-                  <h3 className="font-display text-xl font-bold mb-3 text-white flex items-center gap-3">
-                    <span className="h-8 w-1 rounded-full bg-gradient-to-b from-blue-600 to-blue-700" />
-                    {item.title}
-                  </h3>
-                  <ScrollReveal
-                    baseOpacity={0.1}
-                    enableBlur
-                    baseRotation={3}
-                    blurStrength={4}
-                    containerClassName="!text-base !font-normal"
-                    textClassName="text-sm text-slate-400 leading-relaxed pl-4">
-                    {item.text}
-                  </ScrollReveal>
-                </motion.div>
+/** A picture of the same badge for phones and tablets. */
+const FlatBadge = () => (
+  <Reveal className="about-badge">
+    <img
+      src="/Profile/jason-card.webp"
+      alt="Glossy ID card on a blue strap, with a photo of Jason by the sea. Jason Celoza, Data and AI Engineer, Binangonan, Philippines"
+      width={760}
+      height={1449}
+      fetchPriority="low"
+    />
+  </Reveal>
+);
+
+export const AboutSection = () => {
+  const { width } = useWindowSize();
+
+  return (
+    <section id="about" className="relative w-full">
+      <div className="container-custom">
+        <SectionHeading title="About Me" />
+
+        <div className="about-top">
+          <div className="about-intro">
+            <LitText parts={about.lead} className="about-lead" />
+            <ul className="about-stats">
+              {stats.map(({ label, value, href }, index) => (
+                <Reveal as="li" key={label} delay={index * 0.12}>
+                  <a href={href}>
+                    <CountUp value={value} />
+                    {label}
+                    <ArrowDown size={20} aria-hidden="true" />
+                  </a>
+                </Reveal>
               ))}
-            </div>
-          </motion.div>
-
-          {/* Right: Lanyard */}
-         {/* Right: Lanyard */}
-{/* Right: Lanyard */}
-<motion.div
-  className="relative w-full h-[500px] hidden lg:block -mt-24 overflow-visible"
-  initial={{ opacity: 0, y: -300 }}
-  whileInView={{ opacity: 1, y: 0 }}
-  viewport={{ once: true, amount: 0.5 }}
-  transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
->
-  <Lanyard position={[0, 0, 20]} gravity={[0, -40, 0]} />
-</motion.div>
+            </ul>
+          </div>
+          {width >= BADGE_MIN_WIDTH ? <HangingBadge /> : <FlatBadge />}
         </div>
 
-        {/* Forced spacer because tailwind JIT is lagging */}
-        <div style={{ height: '56px' }} aria-hidden="true" />
+        <h3 className="about-path-title"><RevealWords text="How I got here" /></h3>
+        <StarPath stops={about.path} />
 
-        {/* Stats Section */}
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true }}
-          className="grid grid-cols-2 md:grid-cols-4 gap-5"
-        >
-          {stats.map((stat, index) => (
-            <motion.div key={index} variants={itemVariants}>
-              <Card glass className="text-center group">
-                <h3 className="font-display text-4xl md:text-5xl font-extrabold bg-gradient-to-r from-blue-600 via-blue-500 to-blue-700 bg-clip-text text-transparent mb-2">
-                  <AnimatedCounter value={stat.value} />
-                </h3>
-                <p className="text-sm font-medium text-slate-400">{stat.label}</p>
-              </Card>
-            </motion.div>
+        <Reveal as="p" className="about-outside">
+          {about.outsideWork.map(({ text, isStrong }) => (
+            <Fragment key={text}>{isStrong ? <strong>{text}</strong> : text} </Fragment>
           ))}
-        </motion.div>
+        </Reveal>
       </div>
     </section>
   );

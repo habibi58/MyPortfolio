@@ -276,6 +276,73 @@ const HERO_MOBILE_STYLES = `
     margin: 0 !important;
   }
 }
+
+/* Phone held sideways: text and photo side by side, so the name shows without scrolling. */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 1023px) {
+  .hero-grid {
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) !important;
+    gap: 24px !important;
+  }
+
+  .hero-profile-pic {
+    display: none !important;
+  }
+
+  .hero-grid > div:nth-child(2) {
+    display: flex !important;
+    justify-content: center;
+    order: 0;
+    width: 100%;
+  }
+
+  .hero-grid > div:nth-child(2) > div {
+    margin: 0 !important;
+  }
+
+  .hero-grid > div:nth-child(2) > div > div {
+    width: min(200px, 26vw) !important;
+    height: min(200px, 26vw) !important;
+  }
+
+  .hero-name {
+    margin-bottom: 0 !important;
+    font-size: clamp(1.4rem, 4vw, 2rem) !important;
+  }
+
+  .hero-role-container {
+    margin-block: 12px !important;
+  }
+
+  .hero-description {
+    display: none !important;
+  }
+
+  .hero-cta {
+    display: grid !important;
+    grid-template-columns: 4fr 5fr !important;
+    gap: 8px !important;
+    width: 100%;
+    margin-block: 8px 12px !important;
+  }
+
+  .hero-cta > * {
+    width: 100% !important;
+    min-height: 44px !important;
+    padding-inline: 10px !important;
+    justify-content: center !important;
+    letter-spacing: 0 !important;
+  }
+
+  .hero-social {
+    margin-block: 0 !important;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 640px) {
+  .hero-cta {
+    grid-template-columns: 1fr !important;
+  }
+}
 `;
 
 export const HeroSection = () => {

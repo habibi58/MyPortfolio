@@ -1,0 +1,38 @@
+.site-footer { position: relative; overflow: clip; padding-top: 88px; border-top: 1px solid rgba(255, 255, 255, 0.14); font-size: 17px; line-height: 1.5; color: #a9b4c6; }
+.site-footer a, .site-footer button { color: #cbd4e2; transition: color 0.2s; }
+.site-footer a:hover, .site-footer button:hover { color: #fff; }
+.site-footer :is(a, button):focus-visible { outline: 2px solid #7db0ff; outline-offset: 3px; border-radius: 6px; }
+
+.footer-top { display: grid; grid-template-columns: minmax(0, 7fr) auto; align-items: end; gap: 32px 48px; }
+.footer-top h2 { margin-bottom: 14px; font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; font-size: clamp(38px, 5.2vw, 68px); line-height: 1.05; font-weight: 800; letter-spacing: -0.035em; color: #fff; text-wrap: balance; }
+.footer-top time { font-weight: 600; color: #7db0ff; font-variant-numeric: tabular-nums; }
+
+.site-footer .footer-email { display: inline-flex; align-items: center; min-height: 44px; font-size: clamp(20px, 2.1vw, 27px); font-weight: 600; letter-spacing: -0.01em; color: #fff; text-decoration: underline; text-decoration-color: rgba(125, 176, 255, 0.5); text-decoration-thickness: 2px; text-underline-offset: 7px; }
+.site-footer .footer-email:hover { text-decoration-color: #7db0ff; }
+.footer-contact > div { display: flex; flex-wrap: wrap; gap: 0 28px; }
+.footer-contact > div > * { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+.footer-contact svg, .footer-end svg { flex: none; color: #7db0ff; }
+
+.footer-profiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 56px 0 72px; padding: 0; list-style: none; border-block: 1px solid rgba(255, 255, 255, 0.14); }
+.footer-profiles li + li { border-left: 1px solid rgba(255, 255, 255, 0.14); }
+.site-footer .footer-profiles a { display: flex; align-items: center; gap: 12px; min-height: 92px; padding: 0 20px; font-size: 18px; font-weight: 600; color: #fff; transition: background-color 0.25s; }
+.footer-profiles a:hover { background: #2563eb; }
+.footer-profiles svg { flex: none; }
+.footer-arrow { margin-left: auto; color: #7db0ff; transition: color 0.25s, transform 0.25s; }
+.footer-profiles a:hover .footer-arrow { color: #fff; transform: translate(3px, -3px); }
+
+/* Tall enough, and with room on the right, so the chat button never covers anything. */
+.footer-end { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0 32px; min-height: 148px; padding: 40px 96px 24px 0; font-size: 16px; }
+.footer-end nav { display: flex; flex-wrap: wrap; gap: 0 24px; width: 100%; }
+.footer-end a { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; }
+
+@media (max-width: 1023px) {
+  .footer-top { grid-template-columns: minmax(0, 1fr); }
+  .footer-profiles { grid-template-columns: minmax(0, 1fr); margin-block: 48px 64px; }
+  .footer-profiles li + li { border-left: 0; border-top: 1px solid rgba(255, 255, 255, 0.14); }
+  .site-footer .footer-profiles a { min-height: 64px; padding: 0 12px; }
+}
+
+@media (max-width: 599px) {
+  .site-footer { padding-top: 64px; }
+}

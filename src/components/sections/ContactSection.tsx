@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { Mail, Phone, MapPin, Send, Clock, CheckCircle2, Handshake } from 'lucide-react';
 import { portfolioOwner } from '../../data';
 import toast from 'react-hot-toast';
+import { Reveal, RevealWords } from '../ui/Reveal/Reveal';
 
 export const ContactSection = () => {
   const [formData, setFormData] = useState({ name: '', email: '', message: '' });
@@ -70,40 +71,6 @@ export const ContactSection = () => {
     { icon: MapPin, label: 'Location', value: portfolioOwner.location },
   ];
 
-  const sectionVariants = {
-    hidden:  { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: { staggerChildren: 0.15, delayChildren: 0.05 },
-    },
-  };
-
-  const leftColVariants = {
-    hidden:  { opacity: 0, x: -50 },
-    visible: {
-      opacity: 1,
-      x: 0,
-      transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] as const },
-    },
-  };
-
-  const colChildrenVariants = {
-    hidden:  { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: { staggerChildren: 0.1, delayChildren: 0.25 },
-    },
-  };
-
-  const fadeUpVariants = {
-    hidden:  { opacity: 0, y: 18 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] as const },
-    },
-  };
-
   const cardSurface: React.CSSProperties = {
     background: 'rgba(255,255,255,0.08)',
     border: '1px solid rgba(255,255,255,0.14)',
@@ -118,19 +85,15 @@ export const ContactSection = () => {
   return (
     <section id="contact" className="relative mb-12 mt-8 bg-black py-12 md:mb-16 md:mt-16 md:py-24">
       <div className="container-custom relative">
-        <motion.div
-          variants={sectionVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.05 }}
+        <div
           className="grid min-w-0 grid-cols-1 items-start gap-8 xl:grid-cols-2 xl:gap-10"
         >
           {/* ── LEFT column ── */}
-          <motion.div variants={leftColVariants} className="flex min-w-0 flex-col gap-8">
-            <motion.div variants={colChildrenVariants} className="flex min-w-0 flex-col gap-8">
+          <div className="flex min-w-0 flex-col gap-8">
+            <div className="flex min-w-0 flex-col gap-8">
 
               {/* Work availability badge */}
-              <motion.div variants={fadeUpVariants}>
+              <Reveal>
                 <div
                   className="inline-flex items-center gap-4 rounded-full w-fit"
                   style={{
@@ -149,21 +112,22 @@ export const ContactSection = () => {
                     Currently busy at Accenture
                   </span>
                 </div>
-              </motion.div>
+              </Reveal>
 
               {/* Headline */}
-              <motion.div variants={fadeUpVariants}>
+              <Reveal>
                 <h2 className="mb-5 text-4xl font-bold leading-tight text-white">
-                  Let's work<br />together.
+                  <RevealWords text="Let's work" /><br />
+                  <RevealWords text="together." skip={2} />
                 </h2>
                 <p className="text-sm leading-relaxed" style={{ color: 'rgba(255,255,255,0.5)' }}>
                   I'm currently busy with my work at Accenture and unavailable for new projects.
                   You can still leave a message, and I'll get back to you when I'm available.
                 </p>
-              </motion.div>
+              </Reveal>
 
               {/* Contact rows */}
-              <motion.div variants={fadeUpVariants} className="flex flex-col gap-3">
+              <Reveal className="flex flex-col gap-3">
                 {contactMethods.map((method, index) => {
                   const Icon = method.icon;
                   const isEmail = method.label === 'Email';
@@ -197,7 +161,7 @@ export const ContactSection = () => {
                         {href ? (
                           <a
                             href={href}
-                            className="break-all text-sm font-medium transition-all hover:underline"
+                            className="-my-3 break-all py-3 text-sm font-medium transition-all hover:underline"
                             style={{ color: 'rgba(255,255,255,0.75)' }}
                           >
                             {method.value}
@@ -211,10 +175,10 @@ export const ContactSection = () => {
                     </motion.div>
                   );
                 })}
-              </motion.div>
+              </Reveal>
 
               {/* Quick facts */}
-              <motion.div variants={fadeUpVariants} className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-3">
+              <Reveal className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-3">
                 {[
                   { icon: Clock,        text: 'Reply when available' },
                   { icon: CheckCircle2, text: 'Professional'   },
@@ -231,17 +195,17 @@ export const ContactSection = () => {
                     </span>
                   </div>
                 ))}
-              </motion.div>
+              </Reveal>
 
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
 
           {/* ── RIGHT column ── */}
           <div className="flex min-w-0 w-full flex-col gap-8">
             <div className="flex min-w-0 w-full flex-col gap-8">
 
               {/* Form card */}
-              <div
+              <Reveal
                 className="flex w-full min-w-0 flex-col rounded-lg"
                 style={{ ...cardSurface, padding: '20px', position: 'relative', zIndex: 10, display: 'block' }}
               >
@@ -339,10 +303,10 @@ export const ContactSection = () => {
                     )}
                   </motion.button>
                 </form>
-              </div>
+              </Reveal>
             </div>
           </div>
-        </motion.div>
+        </div>
       </div>
     </section>
   );

@@ -1,227 +1,81 @@
-// Certifications Section Component
-import { motion } from 'framer-motion';
-import { Award, ExternalLink, Calendar, BadgeCheck, Info } from 'lucide-react';
-import { certificationNotice, certificationsData } from '../../data';
+import { useState } from 'react';
+import { ArrowUpRight, Check, FileText, Maximize2 } from 'lucide-react';
+import { certificationNotice, certificationsData, featuredCertification as featured } from '../../data';
+import { Lightbox } from '../ui/Lightbox/Lightbox';
+import { Reveal } from '../ui/Reveal/Reveal';
 import { SectionHeading } from '../ui/SectionHeading/SectionHeading';
-import { Button } from '../ui/Button/Button';
-import { containerVariants, itemVariants } from '../../animations/variants';
+import './CertificationsSection.css';
 
-const cardAccents = [
-  'from-blue-600 to-blue-500',
-  'from-blue-500 to-blue-600',
-  'from-blue-400 to-blue-500',
-  'from-blue-700 to-blue-600',
-  'from-blue-600 to-blue-700',
-  'from-blue-500 to-blue-700',
-];
+const NEW_TAB = { target: '_blank', rel: 'noopener noreferrer' };
+
+const certificateCaption = `${featured.issuer}: ${featured.title} (${featured.code}), earned ${featured.date}`;
 
 export const CertificationsSection = () => {
+  const [isEnlarged, setIsEnlarged] = useState(false);
+
   return (
-    <section id="certifications" className="relative py-24">
-      {/* Decorative */}
-      <div className="absolute top-0 right-0 w-[500px] h-[500px] rounded-full bg-blue-400/[0.02] blur-[120px]" />
-      <div className="absolute bottom-0 left-0 w-[400px] h-[400px] rounded-full bg-blue-500/[0.02] blur-[100px]" />
+    <section id="certifications" className="relative w-full">
+      <div className="container-custom">
+        <SectionHeading title="Certifications" description="What I've studied in data, cloud and AI, with proof for each one." />
 
-      <div className="container-custom relative">
-        <SectionHeading
-          subtitle="CREDENTIALS"
-          title="Certifications & Achievements"
-          description="Professional certifications demonstrating expertise and commitment to learning"
-        />
+        <article className="cert-feature">
+          <Reveal>
+            <button type="button" className="cert-paper" onClick={() => setIsEnlarged(true)} aria-label={`Enlarge the ${featured.code} certificate`}>
+              <img src={featured.certificateImage} alt={certificateCaption} width={1600} height={894} loading="lazy" />
+              <span aria-hidden="true"><Maximize2 size={18} /></span>
+            </button>
+          </Reveal>
 
-        <div className="mb-8 rounded-2xl border border-blue-400/20 bg-blue-500/5 p-4 text-sm text-slate-300 shadow-[0_0_30px_rgba(59,130,246,0.08)] backdrop-blur-sm">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3">
-              <div className="mt-0.5 rounded-full bg-blue-500/10 p-2 text-blue-300">
-                <Info size={16} />
-              </div>
-              <p className="leading-relaxed">{certificationNotice.message}</p>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {certificationNotice.links.map((link) => (
-                <Button
-                  key={link.label}
-                  variant="outline"
-                  size="sm"
-                  onClick={() => window.open(link.url, '_blank', 'noopener,noreferrer')}
-                  className="!px-3 !py-2 text-xs"
-                >
-                  {link.label}
-                  <ExternalLink size={12} />
-                </Button>
+          <Reveal className="cert-feature-text" delay={0.12}>
+            <p className="cert-feature-issuer">{featured.issuer}</p>
+            <h3>{featured.title} <span>{featured.code}</span></h3>
+            <p className="cert-feature-date">Earned {featured.date}</p>
+            <ul>
+              {featured.topics.map((topic) => (
+                <li key={topic}><Check size={18} aria-hidden="true" />{topic}</li>
               ))}
+            </ul>
+            <div className="cert-actions">
+              <a className="cert-verify" href={featured.credentialUrl} {...NEW_TAB}>
+                Verify on Microsoft Learn
+                <ArrowUpRight size={18} aria-hidden="true" />
+              </a>
+              <a className="cert-pdf" href={featured.certificatePdf} {...NEW_TAB}>
+                <FileText size={18} aria-hidden="true" />
+                Open the PDF
+              </a>
             </div>
-          </div>
-        </div>
+          </Reveal>
+        </article>
 
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true }}
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6"
-          style={{ padding: '4px' }}
-        >
+        <ul className="cert-shelf">
           {certificationsData.map((cert, index) => (
-            <motion.div key={cert.id} variants={itemVariants}>
-              <CertificationCard cert={cert} index={index} />
-            </motion.div>
-          ))}
-        </motion.div>
-      </div>
-    </section>
-  );
-};
-
-// Certification Card Component
-interface CertificationCardProps {
-  cert: typeof certificationsData[0];
-  index: number;
-}
-
-const CertificationCard = ({ cert, index }: CertificationCardProps) => {
-  const accent = cardAccents[index % cardAccents.length];
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ delay: index * 0.1 }}
-      /* Glow on hover — no float */
-      whileHover={{
-        boxShadow: '0 0 0 1.5px rgba(91,141,238,0.7), 0 0 24px rgba(91,141,238,0.18)',
-      }}
-      style={{
-        borderRadius: '16px',
-        height: '100%',
-        willChange: 'box-shadow',
-      }}
-    >
-      {/* Plain div strips any hover CSS from Card without fighting it */}
-      <div
-        style={{
-          borderRadius: '16px',
-          overflow: 'hidden',
-          height: '100%',
-          backgroundColor: 'rgba(0,0,0,0.5)',
-          backdropFilter: 'blur(12px)',
-          border: '1px solid rgba(255,255,255,0.06)',
-          position: 'relative',
-        }}
-      >
-        {/* Top accent bar */}
-        <div className={`absolute top-0 left-0 right-0 h-1 bg-gradient-to-r ${accent}`} />
-
-        {/* ── All content with consistent inner spacing ── */}
-        <div style={{ padding: '18px 18px 18px 18px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-
-          {/* ── Certificate Image ── */}
-          {cert.image ? (
-            <motion.div
-              className="relative w-full rounded-xl overflow-hidden"
-              style={{ height: '280px', background: 'transparent' }}
-              whileHover={{ scale: 1.02 }}
-              transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-            >
-              {cert.image.endsWith('.pdf') ? (
-                <div style={{ width: '100%', height: '100%', overflow: 'hidden', position: 'relative' }}>
-                  <object
-                    data={cert.image}
-                    type="application/pdf"
-                    style={{ 
-                      border: 'none',
-                      width: '100%',
-                      height: '120%',
-                      marginTop: '-40px'
-                    }}
-                  >
-                    <p>Unable to display PDF</p>
-                  </object>
-                </div>
-              ) : (
-                <img
-                  src={cert.image}
-                  alt={`${cert.title} certificate`}
-                  loading="lazy"
-                  className="w-full h-full object-contain"
-                />
-              )}
-            </motion.div>
-          ) : (
-            <div
-              className="relative w-full rounded-xl overflow-hidden flex items-center justify-center"
-              style={{
-                height: '160px',
-                background: 'rgba(255,255,255,0.03)',
-                border: '1px dashed rgba(255,255,255,0.08)',
-              }}
-            >
-              <div className="flex flex-col items-center gap-2 opacity-30">
-                <Award size={32} className="text-blue-400" />
-                <span className="text-xs text-slate-500 font-mono tracking-widest uppercase">
-                  Certificate
+            <Reveal as="li" key={cert.id} delay={index * 0.12}>
+              <a href={cert.credentialUrl} {...NEW_TAB}>
+                <span className="cert-badge"><img src={cert.badge} alt="" width={480} height={480} loading="lazy" /></span>
+                <span className="cert-info">
+                  <strong>{cert.title}</strong>
+                  <span>{cert.issuer}</span>
+                  {cert.date && <span>{cert.date}</span>}
+                  <em>View credential<ArrowUpRight size={16} aria-hidden="true" /></em>
                 </span>
-              </div>
-            </div>
-          )}
+              </a>
+            </Reveal>
+          ))}
+        </ul>
 
-          {/* ── Header ── */}
-          <div className="flex items-start gap-4">
-            <div className={`p-3 rounded-xl bg-gradient-to-br ${accent} shadow-lg flex-shrink-0`}>
-              <Award className="w-5 h-5 text-white" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <h3 className="font-display text-lg font-bold text-white leading-tight mb-1">
-                {cert.title}
-              </h3>
-              <div className="flex items-center gap-1.5">
-                <BadgeCheck size={14} className="text-blue-600 flex-shrink-0" />
-                <p className="text-blue-400 font-semibold text-sm truncate">
-                  {cert.issuer}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* ── Description ── */}
-          {cert.description && (
-            <p className="text-sm text-slate-400 leading-relaxed">
-              {cert.description}
-            </p>
-          )}
-
-          {/* ── Date ── */}
-          {cert.date && (
-            <div className="flex items-center gap-2 text-sm text-slate-500">
-              <Calendar size={14} />
-              {cert.date}
-            </div>
-          )}
-
-          {/* ── Credential ID ── */}
-          {cert.credentialId && (
-            <p className="text-xs text-slate-600 font-mono">
-              ID: {cert.credentialId}
-            </p>
-          )}
-
-          {/* ── Action Button ── */}
-          {cert.image && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full"
-              onClick={() => window.open(cert.credentialUrl ?? cert.image, '_blank', 'noopener,noreferrer')}
-            >
-              <ExternalLink size={14} />
-              View Credential
-            </Button>
-          )}
-
-        </div>
+        <Reveal as="p" className="cert-more">
+          {certificationNotice.message}{' '}
+          <a href={certificationNotice.link.url} {...NEW_TAB}>{certificationNotice.link.label}</a>
+        </Reveal>
       </div>
-    </motion.div>
+
+      <Lightbox
+        images={[{ src: featured.certificateImage, caption: certificateCaption }]}
+        index={isEnlarged ? 0 : null}
+        onChange={() => undefined}
+        onClose={() => setIsEnlarged(false)}
+      />
+    </section>
   );
 };

@@ -1,9 +1,15 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 
+/** The contact form is left out on purpose, so testing never sends a real email. */
+const LOCAL_API_ROUTES = ['/api/chat', '/api/github'];
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
+  for (const name of ['GROQ_API_KEY', 'GROQ_MODEL']) {
+    if (env[name]) process.env[name] ??= env[name];
+  }
 
   return {
     plugins: [
@@ -11,72 +17,33 @@ export default defineConfig(({ mode }) => {
       {
         name: 'api-dev-server',
         configureServer(server) {
+          // Runs the same functions as the live site, so the preview behaves the same way.
           server.middlewares.use(async (req, res, next) => {
-            if (req.url === '/api/chat' && req.method === 'POST') {
-              let body = '';
-              req.on('data', (chunk) => {
-                body += chunk;
-              });
-              req.on('end', async () => {
-                try {
-                  const apiKey = env.GROQ_API_KEY || process.env.GROQ_API_KEY;
-                  if (!apiKey) {
-                    res.statusCode = 500;
-                    res.setHeader('Content-Type', 'application/json');
-                    res.end(JSON.stringify({ error: 'GROQ_API_KEY is not set in .env.local' }));
-                    return;
-                  }
+            const route = req.url?.split('?')[0] ?? '';
+            if (!LOCAL_API_ROUTES.includes(route)) return next();
 
-                  const { default: Groq } = await import('groq-sdk');
-                  const { portfolioSystemInstruction } = await import('./src/lib/data/portfolioContext.ts');
+            let body = '';
+            for await (const chunk of req) body += chunk;
 
-                  const { message, history } = JSON.parse(body || '{}') as {
-                    message?: string;
-                    history?: Array<{ role?: string; text?: string; content?: string }>;
-                  };
+            const response = Object.assign(res, {
+              status(code: number) {
+                res.statusCode = code;
+                return response;
+              },
+              json(data: unknown) {
+                res.setHeader('Content-Type', 'application/json');
+                res.end(JSON.stringify(data));
+                return response;
+              },
+            });
 
-                  if (!message) {
-                    res.statusCode = 400;
-                    res.setHeader('Content-Type', 'application/json');
-                    res.end(JSON.stringify({ error: 'Message is required.' }));
-                    return;
-                  }
-
-                  const groq = new Groq({ apiKey });
-                  const primaryModel = env.GROQ_MODEL || process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
-
-                  const chatHistory = Array.isArray(history)
-                    ? history.map((h) => ({
-                        role: (h.role === 'model' || h.role === 'bot') ? ('assistant' as const) : ((h.role as 'user' | 'assistant') || 'user'),
-                        content: h.text || h.content || '',
-                      }))
-                    : [];
-
-                  const completion = await groq.chat.completions.create({
-                    model: primaryModel,
-                    messages: [
-                      { role: 'system', content: portfolioSystemInstruction },
-                      ...chatHistory,
-                      { role: 'user', content: message },
-                    ],
-                    temperature: 0.3,
-                    max_tokens: 800,
-                  });
-
-                  const reply = completion.choices[0]?.message?.content?.trim();
-                  res.statusCode = 200;
-                  res.setHeader('Content-Type', 'application/json');
-                  res.end(JSON.stringify({ reply }));
-                } catch (err: unknown) {
-                  const errMsg = err instanceof Error ? err.message : String(err);
-                  res.statusCode = 500;
-                  res.setHeader('Content-Type', 'application/json');
-                  res.end(JSON.stringify({ error: errMsg }));
-                }
-              });
-              return;
+            try {
+              const { default: handler } = await server.ssrLoadModule(`${route}.ts`);
+              await handler(Object.assign(req, { body }), response);
+            } catch (error) {
+              console.error(`${route} failed:`, error);
+              response.status(500).json({ error: 'Backend error.' });
             }
-            next();
           });
         },
       },
