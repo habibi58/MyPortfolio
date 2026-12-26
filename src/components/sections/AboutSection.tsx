@@ -8,9 +8,10 @@ import { useWindowSize } from '../../hooks';
 import { Reveal, RevealWords } from '../ui/Reveal/Reveal';
 import { SectionHeading } from '../ui/SectionHeading/SectionHeading';
 import { StarPath } from './StarPath';
+import { SwingingBadge } from './SwingingBadge';
 import './AboutSection.css';
 
-/** The 3D badge is a big download, so only screens wide enough to show it load it. */
+/** The 3D badge is a big download, so only wide screens load it. Phones and tablets get a light one. */
 const Lanyard = lazy(() => import('../ui/Lanyard/Lanyard'));
 const BADGE_MIN_WIDTH = 1024;
 
@@ -74,19 +75,6 @@ const HangingBadge = () => {
   );
 };
 
-/** A picture of the same badge for phones and tablets. */
-const FlatBadge = () => (
-  <Reveal className="about-badge">
-    <img
-      src="/Profile/jason-card.webp"
-      alt="Glossy ID card on a blue strap, with a photo of Jason by the sea. Jason Celoza, Data and AI Engineer, Binangonan, Philippines"
-      width={760}
-      height={1449}
-      fetchPriority="low"
-    />
-  </Reveal>
-);
-
 export const AboutSection = () => {
   const { width } = useWindowSize();
 
@@ -110,7 +98,7 @@ export const AboutSection = () => {
               ))}
             </ul>
           </div>
-          {width >= BADGE_MIN_WIDTH ? <HangingBadge /> : <FlatBadge />}
+          {width >= BADGE_MIN_WIDTH ? <HangingBadge /> : <SwingingBadge />}
         </div>
 
         <h3 className="about-path-title"><RevealWords text="How I got here" /></h3>

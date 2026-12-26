@@ -177,9 +177,8 @@ export const Navbar = () => {
     <>
       <header ref={header} className="site-navbar">
         <div ref={bar} className="container-custom nav-bar">
-          <a className="nav-logo" href="#home" aria-label="Jason, back to the top" onClick={(event) => handleLink(event, 'home')}>
+          <a className="nav-logo" href="#home" aria-label="Mj, back to the top" onClick={(event) => handleLink(event, 'home')}>
             <Logo />
-            <span>Jason</span>
           </a>
 
           <nav className="nav-menu" aria-label="Main">

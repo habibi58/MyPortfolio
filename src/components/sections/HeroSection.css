@@ -25,8 +25,9 @@
 @keyframes hero-planet { from { opacity: 0; transform: scale(0.6); } }
 @keyframes hero-photo { from { opacity: 0; transform: translateY(9%); } }
 @keyframes hero-rise { from { opacity: 0; transform: translateY(26px); } }
-.hero-text > :not(.hero-name), [data-word='Labis'] { animation: hero-rise 0.9s calc(1.2s + var(--turn, 0) * 0.13s) cubic-bezier(0.16, 1, 0.3, 1) backwards; }
-[data-word='Labis'] { --turn: 1.8; }
+/* The first line of the name comes from the loading intro. */
+.hero-text > :not(.hero-name), .hero-line + .hero-line { animation: hero-rise 0.9s calc(1.2s + var(--turn, 0) * 0.13s) cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.hero-line + .hero-line { --turn: 0; }
 .hero-about { --turn: 1; }
 .hero-actions { --turn: 2; }
 .hero-text > .social-icons { --turn: 3; }

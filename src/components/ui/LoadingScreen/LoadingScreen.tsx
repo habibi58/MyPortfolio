@@ -13,7 +13,7 @@ interface LoadingScreenProps {
   onFinished: () => void;
 }
 
-const NAME = 'Mohamad Jason Celoza';
+const NAME = 'Mohamad Jason';
 const WORDS = NAME.split(' ');
 const WELCOME = 'Welcome to my portfolio';
 const HERO_PICTURES = ['/Profile/jason-hero.webp', PLANET_MAP];
