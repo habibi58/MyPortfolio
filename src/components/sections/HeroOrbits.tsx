@@ -23,7 +23,7 @@ export const HeroOrbits = () => {
     sizes.observe(box);
     if (isStill) return () => sizes.disconnect();
 
-    const view = new IntersectionObserver(([{ isIntersecting }]) => (isIntersecting ? orbits.start() : orbits.stop()));
+    const view = new IntersectionObserver((changes) => (changes[changes.length - 1].isIntersecting ? orbits.start() : orbits.stop()));
     view.observe(box);
     const lookAt = ({ clientX, clientY, pointerType }: PointerEvent) => {
       if (pointerType === 'mouse') orbits.lookAt((clientX / window.innerWidth) * 2 - 1, (clientY / window.innerHeight) * 2 - 1);

@@ -24,7 +24,9 @@ export const SwingingBadge = () => {
     const sizes = new ResizeObserver(swing.resize);
     sizes.observe(box);
 
-    const view = new IntersectionObserver(([{ isIntersecting, intersectionRatio }]) => {
+    const view = new IntersectionObserver((changes) => {
+      // A busy phone reports several changes at once. Only the newest one is still true.
+      const { isIntersecting, intersectionRatio } = changes[changes.length - 1];
       if (!isIntersecting) return swing.stop();
       // The first swing waits until most of the card can be seen.
       if (intersectionRatio > 0.45) box.dataset.shown = 'true';

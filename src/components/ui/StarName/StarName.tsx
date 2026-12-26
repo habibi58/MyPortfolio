@@ -178,7 +178,9 @@ export const StarName = ({ text }: { text: string }) => {
 
     const sizes = new ResizeObserver(build);
     const view = new IntersectionObserver(
-      ([entry]) => {
+      (changes) => {
+        // Several changes can arrive at once. Only the newest one is still true.
+        const entry = changes[changes.length - 1];
         cancelAnimationFrame(frame);
         if (!entry.isIntersecting) return;
         if (entry.intersectionRatio >= 0.5) hasGathered = true;
