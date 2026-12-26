@@ -1,182 +1,129 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import type { CSSProperties } from 'react';
+import { PLANET_MAP } from '../../sections/drawPlanet';
+import { LOGO_J, LOGO_M, LOGO_STAR, LOGO_VIEW_BOX } from '../Logo/logoShapes';
+import { createIntro } from './drawIntro';
 import './LoadingScreen.css';
 
 interface LoadingScreenProps {
+  /** True once the page is behind the intro, which then moves out of the way. */
+  isPageThere: boolean;
+  /** The intro has played and can be uncovered. Should keep the same identity between renders. */
+  onWritten: () => void;
   onFinished: () => void;
 }
 
-const GREETING = "Hi, I'm";
-const FIRST_NAME = ['M', 'O', 'H', 'A', 'M', 'A', 'D'];
-const MIDDLE_NAME = ['J', 'A', 'S', 'O', 'N'];
-const LAST_NAME = ['C', 'E', 'L', 'O', 'Z', 'A'];
-const ALL_LETTERS = [...FIRST_NAME, ...MIDDLE_NAME, ...LAST_NAME];
-const SUBTITLE = 'Welcome To My Portfolio';
-// Total time on screen is TOTAL_DURATION + EXIT_DURATION (about 1.7s).
-const TOTAL_DURATION = 1200;
-const EXIT_DURATION = 500; // Keep in sync with the ls-exit animation in LoadingScreen.css
-const LETTER_START = 100;
-const LETTER_STEP = 30;
+const NAME = 'Mohamad Jason Celoza';
+const WORDS = NAME.split(' ');
+const WELCOME = 'Welcome to my portfolio';
+const HERO_PICTURES = ['/Profile/jason-hero.webp', PLANET_MAP];
+/** Don't keep visitors on slow connections waiting longer than this for the font and the pictures. */
+const LONGEST_WAIT = 3500;
+const STILL_TIME = 2000;
+const STILL_FADE = 300; // Keep in sync with the fade in LoadingScreen.css
+const SKIP_EVENTS = ['pointerdown', 'keydown', 'wheel'];
 
-export default function LoadingScreen({ onFinished }: LoadingScreenProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const progressBarRef = useRef<HTMLDivElement>(null);
-  const [progress, setProgress] = useState(0);
-  const [greetingRevealed, setGreetingRevealed] = useState(false);
-  const [lettersRevealed, setLettersRevealed] = useState<boolean[]>(
-    ALL_LETTERS.map(() => false),
-  );
-  const [subtitleRevealed, setSubtitleRevealed] = useState(false);
-  const [cornersRevealed, setCornersRevealed] = useState(false);
-  const [progressTextRevealed, setProgressTextRevealed] = useState(false);
-  const [exiting, setExiting] = useState(false);
+const wait = (time: number) => new Promise((resolve) => setTimeout(resolve, time));
 
-  const startExit = useCallback(() => {
-    setExiting(true);
-    setTimeout(() => {
-      onFinished();
-    }, EXIT_DURATION);
-  }, [onFinished]);
+const loadFirstView = () => {
+  const pictures = HERO_PICTURES.map((src) => {
+    const picture = new Image();
+    picture.src = src;
+    return picture.decode();
+  });
+  const parts = [...pictures, document.fonts.load("800 40px 'Plus Jakarta Sans'")];
+  return Promise.race([Promise.allSettled(parts), wait(LONGEST_WAIT)]);
+};
 
-  useEffect(() => {
-    document.body.style.overflow = 'hidden';
+/** The name, letter by letter. `--order` starts each letter a little after the one before it. */
+const Name = () => (
+  <p className="intro-name" aria-label={NAME}>
+    {WORDS.map((word) => (
+      <span key={word} className="intro-word" aria-hidden="true">
+        {[...word].map((letter, index) => (
+          <i key={index} style={{ '--order': NAME.indexOf(word) + index } as CSSProperties}>{letter}</i>
+        ))}
+      </span>
+    ))}
+  </p>
+);
 
-    const greetingTimer = setTimeout(() => {
-      setGreetingRevealed(true);
-    }, 50);
+export default function LoadingScreen({ isPageThere, onWritten, onFinished }: LoadingScreenProps) {
+  const root = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const logo = useRef<SVGSVGElement>(null);
+  const letterM = useRef<SVGPathElement>(null);
+  const letterJ = useRef<SVGPathElement>(null);
+  const star = useRef<SVGPathElement>(null);
+  const intro = useRef<ReturnType<typeof createIntro>>(null);
 
-    const letterTimers: ReturnType<typeof setTimeout>[] = [];
-    ALL_LETTERS.forEach((_, i) => {
-      letterTimers.push(
-        setTimeout(() => {
-          setLettersRevealed((prev) => {
-            const next = [...prev];
-            next[i] = true;
-            return next;
-          });
-        }, LETTER_START + i * LETTER_STEP),
-      );
-    });
-
-    const afterLetters = LETTER_START + ALL_LETTERS.length * LETTER_STEP;
-
-    const subtitleTimer = setTimeout(() => {
-      setSubtitleRevealed(true);
-      setCornersRevealed(true);
-      setProgressTextRevealed(true);
-    }, afterLetters);
-
-    const startTime = Date.now();
-    let rafId: number;
-
-    const updateProgress = () => {
-      const elapsed = Date.now() - startTime;
-      const pct = Math.min((elapsed / TOTAL_DURATION) * 100, 100);
-      setProgress(Math.round(pct));
-      if (progressBarRef.current) {
-        progressBarRef.current.style.width = `${pct}%`;
-      }
-      if (pct < 100) {
-        rafId = requestAnimationFrame(updateProgress);
-      }
-    };
-    rafId = requestAnimationFrame(updateProgress);
-
-    const exitTimer = setTimeout(() => {
-      startExit();
-    }, TOTAL_DURATION);
-
-    return () => {
-      clearTimeout(greetingTimer);
-      letterTimers.forEach(clearTimeout);
-      clearTimeout(subtitleTimer);
-      clearTimeout(exitTimer);
-      cancelAnimationFrame(rafId);
-      document.body.style.overflow = '';
-    };
-  }, [startExit]);
-
-  useEffect(() => {
-    if (exiting) {
-      document.body.style.overflow = '';
+  // A layout effect runs before the browser shows anything.
+  useLayoutEffect(() => {
+    let isGone = false;
+    const isStill = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const firstView = loadFirstView();
+    if (isStill) {
+      Promise.all([firstView, wait(STILL_TIME)]).then(() => !isGone && onWritten());
+      return () => {
+        isGone = true;
+      };
     }
-  }, [exiting]);
+
+    const drawing = createIntro({
+      root: root.current!,
+      canvas: canvas.current!,
+      logo: logo.current!,
+      letters: [letterM.current!, letterJ.current!],
+      star: star.current!,
+      onWritten,
+      onFinished,
+    });
+    intro.current = drawing;
+    drawing.resize();
+    drawing.start();
+    firstView.then(drawing.setReady);
+    window.addEventListener('resize', drawing.resize);
+    SKIP_EVENTS.forEach((name) => window.addEventListener(name, drawing.skip, { passive: true }));
+    return () => {
+      drawing.stop();
+      intro.current = null;
+      window.removeEventListener('resize', drawing.resize);
+      SKIP_EVENTS.forEach((name) => window.removeEventListener(name, drawing.skip));
+    };
+  }, [onWritten, onFinished]);
+
+  useEffect(() => {
+    if (!isPageThere) return;
+    // The page's first frame is the slow one. The logo leaves after it, so it doesn't stutter.
+    let timer = 0;
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        if (intro.current) return intro.current.leave();
+        root.current!.dataset.leaving = 'true';
+        timer = window.setTimeout(onFinished, STILL_FADE);
+      });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    };
+  }, [isPageThere, onFinished]);
 
   return (
-    <div
-      ref={containerRef}
-      className={`loading-screen${exiting ? ' exit' : ''}`}
-    >
-      <div className="ls-particles">
-        {Array.from({ length: 80 }).map((_, i) => (
-          <div key={i} className="ls-particle" />
-        ))}
+    <div ref={root} className="intro" role="status">
+      <div className="intro-dark">
+        <div className="intro-glow" />
       </div>
-
-      <div className={`ls-corner ls-corner--tl${cornersRevealed ? ' revealed' : ''}`} />
-      <div className={`ls-corner ls-corner--tr${cornersRevealed ? ' revealed' : ''}`} />
-      <div className={`ls-corner ls-corner--bl${cornersRevealed ? ' revealed' : ''}`} />
-      <div className={`ls-corner ls-corner--br${cornersRevealed ? ' revealed' : ''}`} />
-
-      <div className={`ls-greeting${greetingRevealed ? ' revealed' : ''}`}>
-        {GREETING}
+      <canvas ref={canvas} aria-hidden="true" />
+      <div className="intro-text">
+        <Name />
+        <p className="intro-welcome">{WELCOME}</p>
       </div>
-
-      {/* Name sections wrapper for mobile layout */}
-      <div className="ls-name-wrapper">
-        {/* First name: MOHAMAD */}
-        <div className="ls-name-container ls-first-name">
-          {FIRST_NAME.map((letter, i) => (
-            <span
-              key={i}
-              className={`ls-letter${lettersRevealed[i] ? ' revealed' : ''}`}
-            >
-              {letter}
-            </span>
-          ))}
-        </div>
-
-        {/* Middle name: JASON - hidden on desktop, shown on mobile */}
-        <div className="ls-name-container ls-middle-name">
-          {MIDDLE_NAME.map((letter, i) => {
-            const globalIndex = FIRST_NAME.length + i;
-            return (
-              <span
-                key={globalIndex}
-                className={`ls-letter${lettersRevealed[globalIndex] ? ' revealed' : ''}`}
-              >
-                {letter}
-              </span>
-            );
-          })}
-        </div>
-
-        {/* Last name: CELOZA */}
-        <div className="ls-last-name-container">
-          {LAST_NAME.map((letter, i) => {
-            const globalIndex = FIRST_NAME.length + MIDDLE_NAME.length + i;
-            return (
-              <span
-                key={i}
-                className={`ls-letter ls-letter--last${lettersRevealed[globalIndex] ? ' revealed' : ''}`}
-              >
-                {letter}
-              </span>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className={`ls-subtitle${subtitleRevealed ? ' revealed' : ''}`}>
-        {SUBTITLE}
-      </div>
-
-      <div className="ls-progress-container">
-        <div ref={progressBarRef} className="ls-progress-bar" />
-      </div>
-
-      <div className={`ls-progress-text${progressTextRevealed ? ' revealed' : ''}`}>
-        {progress}%
-      </div>
+      <svg ref={logo} className="intro-logo" viewBox={LOGO_VIEW_BOX} aria-hidden="true">
+        <path ref={letterM} className="intro-letter" d={LOGO_M} />
+        <path ref={letterJ} className="intro-letter" d={LOGO_J} />
+        <path ref={star} className="intro-star" d={LOGO_STAR} />
+      </svg>
     </div>
   );
 }

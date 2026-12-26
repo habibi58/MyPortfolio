@@ -3,6 +3,7 @@
 // Layout
 export { Navbar } from './layout/Navbar';
 export { Footer } from './layout/Footer';
+export { StarrySky } from './layout/StarrySky';
 
 // Page Sections
 export { HeroSection } from './sections/HeroSection';

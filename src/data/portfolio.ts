@@ -38,10 +38,12 @@ export const portfolioOwner = {
 export const heroContent = {
   mainHeading: `Hi, I'm Jason`,
   subHeading: 'IT Graduate',
-  description:
-    'Passionate about cloud technologies, web development, and solving real-world problems through clean and efficient solutions.',
-  ctaPrimary: 'View My Work',
-  ctaSecondary: 'Download Resume',
+  /** One line each. */
+  name: ['Mohamad Jason', 'Labis Celoza'],
+  role: 'Data and AI Engineer',
+  description: 'I build data pipelines on Azure and the AI agents that use the data.',
+  ctaPrimary: 'View my work',
+  ctaSecondary: 'Download resume',
 };
 
 export const navItems = [

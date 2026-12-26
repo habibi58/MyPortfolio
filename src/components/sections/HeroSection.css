@@ -1,0 +1,78 @@
+.hero { --figure: clamp(380px, 100svh - 104px, 780px); position: relative; display: flex; align-items: flex-end; min-height: 100svh; padding-top: 84px; color: #fff; }
+.hero-columns { position: relative; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); align-items: center; }
+.hero-text { position: relative; z-index: 5; min-width: 0; padding-bottom: 5svh; font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; }
+
+.hero-name { font-size: min(5.9vw, 13.5svh, 84px); font-weight: 800; line-height: 1.04; letter-spacing: -0.045em; }
+.hero-line { display: flex; gap: 0.24em; }
+.hero-line > span { line-height: 1.12; margin-block: -0.04em; }
+.hero-role { margin-top: min(3svh, 26px); font-size: clamp(22px, 2.5vw, 34px); font-weight: 700; line-height: 1.2; letter-spacing: -0.025em; color: #7db0ff; }
+.hero-about { max-width: 27em; margin-top: 12px; font-size: clamp(17px, 1.4vw, 20px); line-height: 1.55; color: #b9c4d6; text-wrap: balance; }
+
+/* Jason, the planet behind and the rings around. Everything is measured from the picture's height. */
+.hero-figure { position: relative; justify-self: center; width: calc(var(--figure) * 896 / 1196); height: var(--figure); }
+.hero-planet { position: absolute; left: 50%; top: 4%; width: calc(var(--figure) * 0.78); aspect-ratio: 1; margin-left: calc(var(--figure) * -0.39); border-radius: 50%; background: radial-gradient(circle at 30% 20%, #2a62e8, #15399c 26%, #0a1b52 50%, #040a20 74%, #01030a); box-shadow: 0 0 calc(var(--figure) * 0.16) rgba(47, 107, 255, 0.3); translate: calc(var(--look, 0) * 9px) 0; animation: hero-planet 1.8s 0.1s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+/* 1.3 times as large as the planet, like ROOM in drawPlanet.ts. */
+.hero-planet canvas { position: absolute; inset: -15%; width: 130%; height: 130%; max-width: none; opacity: 0; transition: opacity 0.8s; }
+.hero-photo { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; max-width: none; -webkit-mask-image: linear-gradient(#000 74%, transparent 99%); mask-image: linear-gradient(#000 74%, transparent 99%); translate: calc(var(--look, 0) * -7px) 0; animation: hero-photo 1.4s 0.35s cubic-bezier(0.16, 1, 0.3, 1) backwards; user-select: none; }
+.hero-ring { position: absolute; top: 0; left: 50%; z-index: 1; width: calc(var(--figure) * 1.24); height: 100%; margin-left: calc(var(--figure) * -0.62); pointer-events: none; }
+.hero-ring.is-front { z-index: 3; }
+
+.moon { --size: clamp(40px, calc(var(--figure) * 0.082), 60px); position: absolute; top: 0; left: 50%; width: var(--size); height: var(--size); margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2); opacity: 0; pointer-events: none; }
+.moon-logo { display: grid; place-items: center; width: 100%; height: 100%; border: 1px solid color-mix(in srgb, var(--light) 60%, transparent); border-radius: 50%; background: radial-gradient(circle at 32% 25%, #22345f, #0a1226 62%, #04070f); box-shadow: 0 0 calc(var(--size) * 0.42) color-mix(in srgb, var(--light) 42%, transparent); font-size: calc(var(--size) * 0.5); color: var(--light); }
+.moon-logo svg { display: block; width: 1em; height: 1em; }
+.moon-name { position: absolute; top: calc(100% + 5px); left: 50%; translate: -50% 0; font: 700 15px/1.2 'Plus Jakarta Sans', 'Inter', sans-serif; white-space: nowrap; text-shadow: 0 0 6px #050a18, 0 1px 10px #050a18; opacity: var(--near, 0); }
+
+@keyframes hero-planet { from { opacity: 0; transform: scale(0.6); } }
+@keyframes hero-photo { from { opacity: 0; transform: translateY(9%); } }
+@keyframes hero-rise { from { opacity: 0; transform: translateY(26px); } }
+.hero-text > :not(.hero-name), [data-word='Labis'] { animation: hero-rise 0.9s calc(1.2s + var(--turn, 0) * 0.13s) cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+[data-word='Labis'] { --turn: 1.8; }
+.hero-about { --turn: 1; }
+.hero-actions { --turn: 2; }
+.hero-text > .social-icons { --turn: 3; }
+
+/* Phones and tablets held upright: Jason on top, everything else centered below. */
+@media (max-width: 1023px) {
+  .hero { --figure: min(49svh, 106vw, 600px); align-items: center; padding-top: 72px; }
+  .hero-columns { grid-template-columns: minmax(0, 1fr); }
+  .hero-figure { order: -1; }
+  .hero-text { display: grid; justify-items: center; padding-bottom: 24px; text-align: center; }
+  .hero-name { font-size: min(11.6vw, 8svh, 84px); }
+  .hero-line { justify-content: center; }
+  .hero-role { margin-top: 12px; font-size: clamp(22px, 3.7vw, 32px); }
+  .hero-about { margin-top: 8px; font-size: clamp(17px, 2.4vw, 20px); }
+  .hero-actions { justify-content: center; margin-top: 22px; }
+}
+@media (max-width: 480px) {
+  .hero { --figure: min(45svh, 106vw); align-items: flex-start; }
+  /* The picture has already faded out where the name starts. */
+  .hero-text { margin-top: -14px; padding-bottom: 32px; }
+  .moon-name { font-size: 13px; }
+}
+/* Short phones: both buttons stay above the chat button, and the tool names stay above Jason's name. */
+@media (max-width: 480px) and (max-height: 700px) {
+  .hero { --figure: 36svh; padding-top: 70px; }
+  .hero-text { margin-top: 2px; }
+  .hero-role { margin-top: 8px; }
+  .hero-about { margin-top: 6px; font-size: 16px; }
+  .hero-actions { margin-top: 14px; }
+  .hero-text > .social-icons { justify-self: start; }
+}
+
+/* A phone held sideways. */
+@media (max-width: 1023px) and (max-height: 500px) and (orientation: landscape) {
+  .hero { --figure: calc(100svh - 74px); align-items: flex-end; }
+  .hero-columns { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  .hero-figure { order: 0; }
+  .hero-text { justify-items: start; padding-bottom: 12px; text-align: left; }
+  .hero-line { justify-content: flex-start; }
+  .hero-name { font-size: min(5.8vw, 14svh); }
+  .hero-role { margin-top: 6px; font-size: 19px; }
+  .hero-about { display: none; }
+  .hero-actions { justify-content: flex-start; width: auto; margin-top: 14px; }
+  .hero-button { flex: none; min-height: 46px; padding: 0 18px; font-size: 15px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero *, .hero-planet, .hero-photo { animation: none !important; transition: none !important; }
+}

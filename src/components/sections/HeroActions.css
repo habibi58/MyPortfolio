@@ -1,0 +1,17 @@
+.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: min(4.5svh, 38px); }
+.hero-button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: 0 28px; border: 1.5px solid rgba(125, 176, 255, 0.5); border-radius: 999px; font-size: 17px; font-weight: 700; white-space: nowrap; transition: background-color 0.25s, border-color 0.25s, color 0.25s; }
+.hero-button svg { flex: none; transition: transform 0.3s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.hero-button:hover { border-color: #7db0ff; background: rgba(125, 176, 255, 0.14); }
+.hero-button:hover svg { transform: translateY(3px); }
+.hero-button.is-main { border-color: #fff; background: #fff; color: #0a1020; }
+.hero-button.is-main:hover { border-color: #2563eb; background: #2563eb; color: #fff; }
+.hero-button:focus-visible { outline: 2px solid #7db0ff; outline-offset: 4px; }
+
+@media (max-width: 480px) {
+  .hero-actions { width: 100%; gap: 10px; }
+  .hero-button { flex: 1 1 auto; min-height: 52px; padding: 0 8px; font-size: min(15.5px, 4vw); gap: 7px; }
+}
+@media (max-width: 340px) {
+  .hero-actions { gap: 6px; }
+  .hero-button { padding: 0 4px; gap: 5px; }
+}

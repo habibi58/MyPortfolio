@@ -113,11 +113,17 @@ const Particles = ({
     const effectiveCount = reducedMotion || isMobile ? Math.min(particleCount, 90) : particleCount;
     const effectiveSpeed = reducedMotion ? 0.05 : isMobile ? 0.12 : speed;
 
-    const renderer = new Renderer({
-      dpr: effectivePixelRatio,
-      depth: false,
-      alpha: true
-    });
+    let renderer;
+    try {
+      renderer = new Renderer({
+        dpr: effectivePixelRatio,
+        depth: false,
+        alpha: true
+      });
+    } catch {
+      // No 3D graphics on this device: the page simply has no moving stars.
+      return undefined;
+    }
     const gl = renderer.gl;
     container.appendChild(gl.canvas);
     gl.clearColor(0, 0, 0, 0);

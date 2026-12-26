@@ -87,7 +87,7 @@ export const toolGroups: ToolGroup[] = [
 
 export const strengths = [
   { name: 'Problem solving', text: '500 hours at TTEC finding out what was wrong with a computer, then fixing it.' },
-  { name: 'Teamwork', text: 'At Accenture I work in Agile sprints with the engineering team.' },
+  { name: 'Teamwork', text: 'At Accenture I build data pipelines and AI agents together with my fellow associates.' },
   { name: 'Communication', text: 'At TTEC I helped the people using the computers, not only the computers. I’m still practicing this one.' },
   { name: 'Typing', text: '50 words per minute.' },
 ];

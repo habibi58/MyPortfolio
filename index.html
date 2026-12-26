@@ -6,8 +6,12 @@
     <link rel="icon" type="image/svg+xml" href="/webicon/mj-icon.svg" />
     <link rel="apple-touch-icon" href="/webicon/mj-icon-phone.png" />
     <meta name="theme-color" content="#000000" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"/>
-    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+    <!-- Fonts and icons load beside the page (media="print" until they are here), so the first star shows without waiting for them. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Syne:wght@700;800&display=swap" />
+    <link rel="stylesheet" media="print" onload="this.media='all'" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
+    <link rel="preload" as="image" type="image/webp" href="/Profile/jason-hero.webp" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Mohamad Jason Celoza, Data and AI Engineer in the Philippines. Azure data pipelines, AI agents and web apps, with projects, experience and certifications." />
     <meta name="keywords" content="Mohamad Jason Celoza, Data Engineer, AI Engineer, Azure Data Engineering, Azure Data Factory, PySpark, Python, SQL, AI agents, Accenture, Philippines, Portfolio" />
@@ -15,9 +19,18 @@
     <meta property="og:description" content="Data and AI Engineer in the Philippines. See my Azure data work, AI agents, projects and certifications." />
     <meta property="og:type" content="website" />
     <title>Mohamad Jason Celoza | Data and AI Engineer</title>
+    <style>
+      /* What visitors see before the code has loaded: the star that then writes the logo in the intro. */
+      :root { --intro-logo: min(46vw, 25svh, 240px); background: #000; }
+      .first-star { position: fixed; top: 40%; left: 50%; width: calc(var(--intro-logo) * 12 / 56); translate: -50% -50%; fill: #fff; filter: drop-shadow(0 0 14px #2f6bff); animation: first-star 0.9s ease-in-out infinite alternate; }
+      @keyframes first-star { from { opacity: 0.55; transform: scale(0.72); } to { opacity: 1; transform: scale(1.08); } }
+      @media (prefers-reduced-motion: reduce) { .first-star { animation: none; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <svg class="first-star" viewBox="37 4 24 24" role="img" aria-label="Loading"><path d="M49 4Q50.56 14.44 61 16Q50.56 17.56 49 28Q47.44 17.56 37 16Q47.44 14.44 49 4Z" /></svg>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

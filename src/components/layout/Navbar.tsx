@@ -4,6 +4,8 @@ import type { CSSProperties, MouseEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { navItems } from '../../data';
 import { getLenisInstance } from '../../hooks/useLenis';
+import { LOGO_J, LOGO_M, LOGO_STAR, LOGO_VIEW_BOX } from '../ui/Logo/logoShapes';
+import { findSection } from '../../utils/findSection';
 import './Navbar.css';
 
 const WIDE_SCREEN = '(min-width: 1024px)';
@@ -34,9 +36,9 @@ function readPosition() {
 const STAR = 'M12 0l.85 11.15L24 12l-11.15.85L12 24l-.85-11.15L0 12l11.15-.85z';
 
 const Logo = () => (
-  <svg viewBox="7 3 55 56" aria-hidden="true">
-    <path className="nav-logo-letters" d="M11 45V20l11.5 15L34 20v25M49 31v16q0 8-9 8" />
-    <path className="nav-logo-star" d="M49 4Q50.56 14.44 61 16Q50.56 17.56 49 28Q47.44 17.56 37 16Q47.44 14.44 49 4Z" />
+  <svg viewBox={LOGO_VIEW_BOX} aria-hidden="true">
+    <path className="nav-logo-letters" d={LOGO_M + LOGO_J} />
+    <path className="nav-logo-star" d={LOGO_STAR} />
   </svg>
 );
 
@@ -148,10 +150,11 @@ export const Navbar = () => {
     };
   }, [isOpen]);
 
-  const scrollToSection = (id: string) => {
-    const section = document.getElementById(id);
-    if (!section) return;
+  const scrollToSection = async (id: string) => {
+    const section = await findSection(id);
     const lenis = getLenisInstance();
+    // The page may just have grown, and Lenis would stop at its old end.
+    lenis?.resize();
     // Both stop below the menu: the space for it is the scroll-margin-top in globals.css.
     if (lenis) lenis.scrollTo(section);
     else section.scrollIntoView({ behavior: isStill ? 'auto' : 'smooth', block: 'start' });
